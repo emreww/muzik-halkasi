@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Müzik Halkası</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://lrclib.net">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;overscroll-behavior:none;
+  font-family:Inter,"Segoe UI Variable Display","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+body.idle{cursor:none}
+#stage{position:fixed;inset:0;overflow:hidden;opacity:0;transition:opacity .8s}
+#stage.on{opacity:1}
+#stage>*,.abs{position:absolute;left:0;top:0}
+.gpu{will-change:transform,opacity}
+.blob{border-radius:50%;pointer-events:none}
+#ring,#ring>*{position:absolute}
+#ring>*{left:0;top:0;width:100%;height:100%}
+#cover{left:25%!important;top:25%!important;width:50%!important;height:50%!important;border-radius:50%;overflow:hidden;background:#15151a;border:0;padding:0;cursor:pointer}
+.face{position:absolute;inset:0;border-radius:50%;background-size:cover;background-position:center}
+#title{text-align:center;color:rgba(255,255,255,.88);text-shadow:0 1px 6px #000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lines{pointer-events:none;perspective:900px}
+.line{position:absolute;inset:0}
+.word{position:absolute;white-space:pre;line-height:1.16;opacity:0}
+#note{text-align:center;color:rgba(255,255,255,.65);font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
+#disc{border-radius:50%;overflow:hidden;background:#15151a;border:0;padding:0;cursor:pointer}
+#grooves{position:absolute;inset:0;border-radius:50%;background:
+  radial-gradient(circle,#08080a 0 5%,#0000 5.4%),
+  repeating-radial-gradient(circle,#0000 0 6.6%,#0007 7% 7.8%,#0000 8.2%),rgba(0,0,0,.2)}
+.row{position:absolute;display:flex;align-items:center;transform-origin:0 50%;background:none;border:0;color:#fff;text-align:left;font:inherit;padding:0;cursor:pointer;border-radius:99px}
+.dot{flex:none;border-radius:50%;background:#2a2a32 center/cover;display:grid;place-items:center}
+.row b,.row span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.row span{opacity:.68}
+@media(hover:hover){.row:hover b{text-decoration:underline;text-underline-offset:3px}}
+#bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:99px;
+  background:rgba(22,22,28,.88);transition:opacity .35s;z-index:5}
+body.idle #bar,body:not(.live) #bar{opacity:0;pointer-events:none}
+#bar button{width:46px;height:46px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+#bar button:hover{background:#ffffff1c}
+#bar button[aria-pressed=true]{background:#fff;color:#000}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+svg{width:22px;height:22px;fill:currentColor}
+#track{left:0;top:auto!important;bottom:0;width:100%;height:3px;background:#ffffff14;transform-origin:0 100%}
+#track i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0)}
+#toast{position:fixed;left:50%;top:calc(20px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(92vw,460px);padding:11px 18px;border-radius:14px;background:rgba(30,30,38,.95);
+  font-size:15px;line-height:1.4;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;text-align:center}
+.panel{position:fixed;inset:0;display:none;place-items:center;overflow:auto;padding:24px;z-index:8;background:#000}
+.panel.on{display:grid}
+#prefs{background:rgba(0,0,0,.7)}
+.card{width:min(100%,480px);display:grid;gap:16px;font-size:16px;line-height:1.5}
+#prefs .card{background:#15151b;padding:24px;border-radius:20px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em}
+h2{font-size:20px}
+p,li{color:#c9c9d2}
+ol{padding-left:1.3em;display:grid;gap:8px}
+code{display:block;margin-top:6px;padding:10px 12px;border-radius:10px;background:#1c1c24;color:#fff;font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.card input[type=text]{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid #3b3b48;background:#121218;color:#fff;font-size:16px}
+.go{min-height:50px;padding:0 20px;border-radius:99px;border:0;background:#fff;color:#000;font:600 16px inherit;font-family:inherit;cursor:pointer}
+.go.alt{background:#23232c;color:#fff}
+label.set{display:grid;gap:6px;color:#fff}
+label.set span{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:#fff;height:28px}
+a{color:#fff}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="abs blob gpu"></div><div class="abs blob gpu"></div><div class="abs blob gpu"></div>
+  <canvas id="sky"></canvas>
+  <div id="ring">
+    <div id="glow" class="gpu"></div>
+    <canvas class="layer gpu"></canvas><canvas class="layer gpu"></canvas><canvas class="layer gpu"></canvas>
+    <canvas class="comet gpu"></canvas><canvas class="comet gpu"></canvas>
+    <button id="cover" class="gpu" aria-label="Oynat veya duraklat"></button>
+  </div>
+  <div id="title"></div>
+  <div id="note"></div>
+  <div id="lines"></div>
+  <div id="list"><button id="disc" class="abs gpu" aria-label="Oynat veya duraklat"><div id="grooves"></div></button></div>
+  <div id="track"><i></i></div>
+</div>
+<div id="bar" role="toolbar" aria-label="Kontroller">
+  <button id="bPrev" aria-label="Önceki şarkı"><svg viewBox="0 0 24 24"><path d="M6 5h2.4v14H6zM19 5v14L9 12z"/></svg></button>
+  <button id="bPlay" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+  <button id="bNext" aria-label="Sonraki şarkı"><svg viewBox="0 0 24 24"><path d="M15.600 5H18v14h-2.400zM5 5v14l10-7z"/></svg></button>
+  <button id="bMic" aria-label="Ritmi mikrofondan al" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 15a3.500 3.500 0 0 0 3.500-3.500v-5a3.500 3.500 0 0 0-7 0v5A3.500 3.500 0 0 0 12 15zm6-3.500h-1.800a4.200 4.200 0 0 1-8.400 0H6a6 6 0 0 0 5.100 5.900V21h1.800v-3.600a6 6 0 0 0 5.100-5.900z"/></svg></button>
+  <button id="bFull" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM4 15h2v3h3v2H4zm14 0h2v5h-5v-2h3z"/></svg></button>
+  <button id="bPrefs" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 7h9.200a3 3 0 0 1 5.600 0H20v2h-1.200a3 3 0 0 1-5.600 0H4zm0 8h1.200a3 3 0 0 1 5.600 0H20v2h-9.200a3 3 0 0 1-5.600 0H4z"/></svg></button>
+</div>
+<div id="setup" class="panel"><div class="card">
+  <h1>Müzik Halkası</h1>
+  <p>Spotify'da çalan şarkıyı tam ekran bir görsele çevirir. Müzik hangi cihazda çalarsa çalsın çalışır.</p>
+  <p id="unsafe" class="hide">Bu adresle Spotify'a giriş yapılamaz. Sayfayı <b>https://</b> ile başlayan bir adresten ya da bilgisayarda <b>http://127.0.0.1</b> üzerinden aç. Denemeyi yine de açabilirsin.</p>
+  <ol id="steps">
+    <li><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a>'da uygulamanı aç, <b>Settings</b> içinde Redirect URIs bölümüne şunu ekleyip kaydet:<code id="redir"></code></li>
+    <li>Aynı sayfadaki <b>Client ID</b>'yi buraya yapıştır. Client Secret gerekmez, onu hiçbir yere yazma.</li>
+  </ol>
+  <input id="cid" type="text" placeholder="Client ID" aria-label="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button id="login" class="go">Spotify ile giriş yap</button>
+  <button id="demo" class="go alt">Giriş yapmadan dene</button>
+</div></div>
+<div id="prefs" class="panel"><div class="card">
+  <h2>Ayarlar</h2>
+  <label class="set"><span>Söz gecikmesi <b id="vOff"></b></span><input id="sOff" type="range" min="-3000" max="3000" step="50"></label>
+  <label class="set"><span>Yazı boyutu <b id="vSize"></b></span><input id="sSize" type="range" min="50" max="160" step="5"></label>
+  <label class="set"><span>Işık yoğunluğu <b id="vGlow"></b></span><input id="sGlow" type="range" min="0" max="100" step="5"></label>
+  <button id="close" class="go">Tamam</button>
+  <button id="logout" class="go alt">Çıkış yap</button>
+</div></div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+// ---------------------------------------------------------------------------
+// Söz animasyonları. Her satırda giriş, vurgu, bekleyiş, çıkış, yumuşaklık, sıra ve diziliş
+// ayrı ayrı seçilip eşleşir. 's' sakin, 'h' sert şarkılara özgüdür; '' her yerde kullanılır.
+// j: kalan yol (1 başlangıç, 0 yerinde), i/n: sıra ve sayı, r: öğeye özel üç -1..1 sayı.
+// Sonuç: x, y (yazı boyu cinsinden), z ölçek, a dönüş, f yatay eksende, g dikey eksende çevirme.
+const TAU = 2 * Math.PI;
+const NONE = {};
+const mid = (i, n) => i - (n - 1) / 2;
+const alt = i => i % 2 ? 1 : -1;
+const ENTER = {
+    suzul: ['s', j => ({y: 0.8 * j, z: 1 - 0.15 * j})],
+    sis: ['s', j => ({z: 1 + 0.28 * j})],
+    tuy: ['s', (j, i) => ({y: -1.1 * j, a: 16 * Math.sin(j * 5 + i) * j, x: 0.4 * Math.sin(j * 5 + i) * j})],
+    yukselis: ['s', j => ({y: 1.7 * j})],
+    yandan: ['s', j => ({x: -0.9 * j})],
+    nefes: ['s', j => ({z: 1 - 0.42 * j})],
+    dalga: ['s', (j, i) => ({y: 0.7 * Math.sin(j * 4.7 + i) * j, x: -0.6 * j})],
+    gelgit: ['s', (j, i) => ({x: 0.9 * Math.sin(j * 6 + i * 0.6) * j})],
+    yelpaze: ['s', (j, i, n) => ({a: mid(i, n) * 13 * j, y: 0.8 * j})],
+    hilal: ['s', j => ({x: -1.6 * Math.sin(j * 1.57), y: 1.1 * (1 - Math.cos(j * 1.57))})],
+    aralan: ['s', (j, i, n) => ({x: -mid(i, n) * 0.55 * j, z: 1 - 0.1 * j})],
+    toplan: ['s', (j, i, n) => ({x: mid(i, n) * 0.8 * j})],
+    sarkac: ['s', (j, i) => ({a: 24 * Math.cos(j * 7) * j * alt(i), y: -0.3 * j})],
+    yaprak: ['s', (j, i, n, r) => ({x: r[0] * 0.9 * j, y: -1.3 * j, a: r[1] * 40 * j, g: r[2] * 60 * j})],
+    dusus: ['h', (j, i, n, r) => ({y: -1.4 * j, a: r[0] * 14 * j})],
+    yaklas: ['h', j => ({z: 1 + 1.2 * j})],
+    carp: ['h', j => ({z: 1 + 2.6 * j * j})],
+    kapi: ['h', (j, i, n) => ({x: (i < n / 2 ? -2.4 : 2.4) * j})],
+    kay: ['h', j => ({x: 2.7 * j, a: 5 * j})],
+    mizrak: ['h', j => ({x: -5 * j * j})],
+    firlat: ['h', (j, i, n, r) => ({y: 2.6 * j, a: r[0] * 70 * j})],
+    makas: ['h', (j, i) => ({y: alt(i) * 1.8 * j})],
+    zikzak: ['h', (j, i) => ({x: alt(i) * 2.6 * j, a: alt(i) * 12 * j})],
+    dagil: ['h', (j, i, n, r) => ({x: r[0] * 3 * j, y: r[1] * 2 * j, a: r[2] * 40 * j})],
+    girdap: ['h', (j, i, n, r) => ({x: 2.2 * j * Math.cos(j * 5 + r[0] * 3), y: 2.2 * j * Math.sin(j * 5 + r[0] * 3), a: 200 * j})],
+    patla: ['h', (j, i, n) => ({x: -mid(i, n) * 1.3 * j, z: Math.max(0.02, 1 - 0.95 * j)})],
+    takla: ['h', j => ({f: 260 * j, y: -0.7 * j})],
+    pervane: ['h', j => ({a: 360 * j, z: Math.max(0.02, 1 - 0.8 * j)})],
+    bumerang: ['h', (j, i) => ({x: -3 * Math.sin(j * 2.4), y: alt(i) * j, a: -150 * j})],
+    sarsinti: ['h', (j, i) => ({x: 0.35 * Math.sin(j * 40 + i) * j, y: 0.35 * Math.cos(j * 33 + i * 2) * j, z: 1 + 0.5 * j})],
+    yikil: ['h', (j, i, n) => ({y: -(0.6 + 0.35 * i) * j, a: -20 * j})],
+    sapan: ['h', (j, i, n) => ({x: mid(i, n) * 1.4 * j, z: 1 + 0.8 * j})],
+    buyu: ['', j => ({z: Math.max(0.02, 1 - 0.8 * j)})],
+    don: ['', j => ({a: -32 * j, y: 0.5 * j, z: 1 - 0.3 * j})],
+    cevir: ['', j => ({f: 88 * j, y: 0.25 * j})],
+    sayfa: ['', j => ({g: -92 * j, x: -0.3 * j})],
+    sayfaTers: ['', (j, i) => ({g: alt(i) * 90 * j})],
+    kapak: ['', j => ({f: -90 * j, y: -0.35 * j})],
+    domino: ['', j => ({a: -88 * j, x: -0.45 * j, y: 0.3 * j})],
+    asansor: ['', (j, i) => ({y: alt(i) * 1.1 * j})],
+    selale: ['', (j, i) => ({y: -(0.5 + 0.22 * i) * j})],
+    merdiven: ['', (j, i) => ({x: -(0.4 + 0.16 * i) * j, y: (0.4 + 0.16 * i) * j})],
+    kivril: ['', (j, i) => ({a: alt(i) * 45 * j, y: 0.6 * j, z: 1 - 0.4 * j})],
+    capraz: ['', (j, i) => ({x: alt(i) * 1.3 * j, y: -alt(i) * 1.1 * j})],
+    burgu: ['', j => ({g: 170 * j, y: 0.4 * j})],
+    derin: ['', (j, i, n, r) => ({z: Math.max(0.05, 1 - 0.65 * j), y: r[0] * 0.8 * j})],
+};
+// p: vurgu şiddeti (0-1-0), q: 0-1 ilerleme
+const SING = {
+    nabiz: ['s', p => ({z: 1 + 0.12 * p})],
+    yuksel: ['s', p => ({y: -0.1 * p})],
+    egil: ['s', (p, q, i) => ({a: alt(i) * 4 * p})],
+    selam: ['s', p => ({f: 26 * p})],
+    suzgun: ['s', (p, q, i) => ({y: -0.07 * p, x: 0.05 * Math.sin(q * TAU)})],
+    besik: ['s', (p, q) => ({a: 5 * Math.sin(q * TAU) * p})],
+    zipla: ['h', p => ({y: -0.22 * p, z: 1 + 0.08 * p})],
+    vur: ['h', (p, q) => ({z: 1 + 0.32 * (1 - q) * Math.min(1, q * 9)})],
+    salla: ['h', (p, q) => ({x: 0.1 * Math.sin(q * 28) * (1 - q)})],
+    titre: ['h', (p, q, i, r) => ({x: 0.05 * Math.sin(q * 50 + i) * p, y: 0.05 * Math.cos(q * 43 + i) * p, z: 1 + 0.1 * p})],
+    tekme: ['h', (p, q, i) => ({a: alt(i) * 11 * p, z: 1 + 0.12 * p})],
+    tamTur: ['h', (p, q) => ({g: 360 * easeOut(q), z: 1 + 0.1 * p})],
+    ez: ['h', p => ({y: 0.12 * p, z: 1 - 0.13 * p})],
+    gerdir: ['h', (p, q) => ({z: 1 + 0.2 * Math.sin(q * 12) * (1 - q)})],
+    buyut: ['', p => ({z: 1 + 0.17 * p})],
+    sek: ['', (p, q) => ({y: -0.18 * Math.abs(Math.sin(q * TAU)) * (1 - q)})],
+    yanaBak: ['', p => ({g: 38 * p})],
+    cengel: ['', (p, q, i) => ({x: 0.07 * p, a: 6 * p})],
+    capa: ['', (p, q, i) => ({y: 0.1 * p, a: -alt(i) * 4 * p})],
+    halka: ['', (p, q) => ({x: 0.09 * Math.sin(q * TAU) * p, y: -0.09 * p})],
+};
+const LEAVE = {
+    yukari: ['s', k => ({y: -1.1 * k})],
+    asagi: ['s', k => ({y: 0.9 * k})],
+    uzaklas: ['s', k => ({z: 1 - 0.5 * k})],
+    sis: ['s', k => ({z: 1 + 0.22 * k})],
+    ruzgar: ['s', (k, i, n, r) => ({x: (1.2 + r[0] * 0.6) * k, y: -0.6 * (1 + r[1]) * k, a: r[2] * 20 * k})],
+    balon: ['s', (k, i, n, r) => ({y: -1.5 * k, x: 0.25 * Math.sin(k * 5) * (r[0] < 0 ? -1 : 1)})],
+    yanaKay: ['s', k => ({x: -1.2 * k})],
+    toplan: ['s', (k, i, n) => ({x: -mid(i, n) * 0.6 * k, z: 1 - 0.3 * k})],
+    dusus: ['h', (k, i, n, r) => ({y: 1.9 * k, a: r[0] * 28 * k})],
+    yaklas: ['h', k => ({z: 1 + 1.1 * k})],
+    ayril: ['h', (k, i, n) => ({x: (i < n / 2 ? -2.6 : 2.6) * k})],
+    dagil: ['h', (k, i, n, r) => ({x: r[0] * 2.8 * k, y: r[1] * 2 * k, a: r[2] * 40 * k})],
+    patla: ['h', (k, i, n, r) => ({x: mid(i, n) * 1.2 * k, y: r[1] * 1.4 * k, z: 1 + 0.6 * k, a: r[0] * 60 * k})],
+    girdap: ['h', (k, i, n) => ({x: -mid(i, n) * k, a: 190 * k, z: Math.max(0.02, 1 - k)})],
+    firla: ['h', k => ({x: 4.5 * k})],
+    roket: ['h', (k, i) => ({y: -(2 + 0.4 * i) * k})],
+    makas: ['h', (k, i) => ({y: alt(i) * 1.7 * k})],
+    zikzak: ['h', (k, i) => ({x: alt(i) * 2.4 * k})],
+    ez: ['h', k => ({f: 86 * k, z: 1 + 0.3 * k})],
+    cevir: ['', k => ({f: -86 * k, y: -0.3 * k})],
+    sayfa: ['', k => ({g: 90 * k})],
+    don: ['', (k, i) => ({a: alt(i) * 35 * k, z: 1 - 0.4 * k})],
+    domino: ['', k => ({a: 85 * k, y: 0.5 * k})],
+    selale: ['', (k, i) => ({y: (0.7 + 0.25 * i) * k})],
+    kucul: ['', k => ({z: Math.max(0.02, 1 - 0.95 * k)})],
+    merdiven: ['', (k, i) => ({x: (0.4 + 0.2 * i) * k, y: -(0.4 + 0.2 * i) * k})],
+    burgu: ['', k => ({g: 160 * k, y: -0.5 * k})],
+    capraz: ['', (k, i) => ({x: alt(i) * 1.4 * k, y: alt(i) * 1.1 * k})],
+};
+// Satır ekrandayken süren çok hafif hareket; t saniye.
+const IDLE = {
+    yuzer: ['', (t, i) => ({y: 0.024 * Math.sin(t * 1.5 + i * 0.8)})],
+    salinir: ['', (t, i) => ({a: 1.3 * Math.sin(t * 1.3 + i * 0.7)})],
+    solur: ['', (t, i, n) => ({x: mid(i, n) * 0.012 * Math.sin(t * 1.7)})],
+    sallanir: ['s', (t, i) => ({x: 0.03 * Math.sin(t + i * 0.5), y: 0.02 * Math.cos(t * 1.2 + i)})],
+    dalgali: ['', (t, i) => ({y: 0.04 * Math.sin(t * 2.4 - i * 0.9)})],
+    ritim: ['h', (t, i, n, thump) => ({y: -0.07 * thump})],
+    genis: ['h', (t, i, n, thump) => ({x: mid(i, n) * 0.05 * thump})],
+};
+// Hareketin gidişi: 0'dan 1'e.
+const EASE = {
+    yumusak: ['s', k => 1 - (1 - k) ** 3],
+    ipek: ['s', k => 1 - (1 - k) ** 5],
+    sinus: ['s', k => Math.sin(k * Math.PI / 2)],
+    yay: ['', k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2],
+    hizli: ['h', k => 1 - (1 - k) ** 6],
+    lastik: ['h', k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2 ** (-9 * k) * Math.sin((k * 9 - 0.75) * TAU / 3)],
+    sekme: ['h', k => {
+        const c = 7.5625, d = 2.75;
+        if (k < 1 / d)
+            return c * k * k;
+        if (k < 2 / d)
+            return c * (k -= 1.5 / d) * k + 0.75;
+        if (k < 2.5 / d)
+            return c * (k -= 2.25 / d) * k + 0.9375;
+        return c * (k -= 2.625 / d) * k + 0.984375;
+    }],
+};
+// Öğelerin geliş sırası; 0-1 arası gecikme payı.
+const ORDER = {
+    sira: ['', (i, n) => i / n],
+    ters: ['', (i, n) => (n - 1 - i) / n],
+    ortadan: ['', (i, n) => Math.abs(mid(i, n)) * 2 / n],
+    kenardan: ['', (i, n) => 1 - Math.abs(mid(i, n)) * 2 / n],
+    karisik: ['', (i, n, r) => (r[1] + 1) / 2],
+    ikili: ['', (i, n) => i % 2 * 0.7],
+    birden: ['h', () => 0],
+};
+// Satırların dizilişi: k. satırın yatay kayması (-1 sol, 0 orta, 1 sağ) ve bütünün eğimi.
+const LAYOUT = {
+    orta: ['', () => 0, 0],
+    orta2: ['', () => 0, 0],
+    sol: ['', () => -1, 0],
+    sag: ['', () => 1, 0],
+    basamak: ['', (k, m) => m > 1 ? 2 * k / (m - 1) - 1 : 0, 0],
+    egikYukari: ['h', () => 0, -5],
+    egikAsagi: ['h', () => 0, 4],
+    capraz: ['', k => k % 2 ? 0.7 : -0.7, 0],
+};
+
+
+const $ = id => document.getElementById(id);
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const easeOut = k => 1 - (1 - k) ** 3;
+const spring = k => 1 + 1.9 * (k - 1) ** 3 + 0.9 * (k - 1) ** 2;
+const now = () => performance.now() / 1000;
+const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('halka.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('halka.' + k, JSON.stringify(v)); } catch { /* depolama kapalı */ } },
+  del(k) { try { localStorage.removeItem('halka.' + k); } catch { /* depolama kapalı */ } },
+};
+const opt = Object.assign({offset: 0, size: 100, glow: 60}, store.get('ayar', {}));
+
+/* ---------------- durum ---------------- */
+const STEP = 17, SIDE = 2, BIG = 1.16;
+const LAYERS = [
+  {n: 4, amp: .034, r: .312, speed: 13, hue: -30, fill: .34, line: .5},
+  {n: 5, amp: .029, r: .303, speed: -17, hue: 26, fill: .36, line: .65},
+  {n: 7, amp: .02, r: .296, speed: 24, hue: 0, fill: .42, line: 1},
+];
+let track = null, playing = false, clock = {pos: 0, at: now()}, queue = [], past = store.get('gecmis', []);
+let color = [1, .69, .4], demo = null, G = null;
+const songPos = () => Math.min(track?.length || 1e9, clock.pos + (playing ? now() - clock.at : 0));
+
+/* ---------------- renk ---------------- */
+function shiftHue([r, g, b], deg) {
+  const hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+  if (d < .02) return [r, g, b];
+  let h = hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+  h = (h + deg / 60 + 12) % 6;
+  const f = n => { const k = (n + h) % 6; return hi - d * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [f(5), f(3), f(1)];
+}
+const rgba = (c, a) => `rgba(${c.map(v => Math.round(v * 255)).join(',')},${a})`;
+async function accentOf(url) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d', {willReadFrequently: true});
+  x.drawImage(img, 0, 0, 32, 32);
+  const px = x.getImageData(0, 0, 32, 32).data, bins = new Map();
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    const hi = Math.max(r, g, b), d = hi - Math.min(r, g, b), w = d * hi;
+    if (w < .04) continue;
+    const h = hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+    const key = Math.floor(((h + 6) % 6) * 2), e = bins.get(key) ?? [0, 0, 0, 0];
+    e[0] += r * w; e[1] += g * w; e[2] += b * w; e[3] += w;
+    bins.set(key, e);
+  }
+  const best = [...bins.values()].sort((a, b) => b[3] - a[3])[0];
+  if (!best || best[3] < 4) return [.92, .92, .96];
+  let k = best.slice(0, 3).map(v => v / best[3]);
+  const top = Math.max(...k);
+  k = k.map(v => v / top);
+  const lum = .3 * k[0] + .59 * k[1] + .11 * k[2], mix = lum < .6 ? (.6 - lum) / (1 - lum) : 0;
+  return k.map(v => v + (1 - v) * mix);
+}
+
+/* ---------------- yerleşim ---------------- */
+const blobs = [...document.querySelectorAll('.blob')], sky = $('sky'), sx = sky.getContext('2d');
+const layers = [...document.querySelectorAll('.layer')].map((c, i) => ({c, s: LAYERS[i], a: Math.random() * 360}));
+const comets = [...document.querySelectorAll('.comet')].map((c, i) => ({c, v: [58, -37][i], a: i * 180}));
+const stars = Array.from({length: 66}, () => ({a: Math.random() * TAU, d: Math.random(), v: .35 + Math.random() * .65, t: Math.random() * TAU}));
+const waves = [];
+const box = (e, x, y, w, h) => Object.assign(e.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
+function layout() {
+  const W = innerWidth, H = innerHeight, tall = H > W * 1.05, dpr = Math.min(2, devicePixelRatio || 1);
+  const S = tall ? Math.min(W * 1.02, H * .47) : Math.min(H * .62, W * .46);
+  const g = G = {W, H, tall, dpr, S,
+    cx: tall ? W / 2 : W * .69, cy: tall ? H * .27 : H * .46,
+    lx: tall ? W * .5 : W * .27, ly: tall ? H * .605 : H * .4,
+    lw: tall ? W * .9 : W * .42, lh: tall ? H * .22 : H * .42,
+    R: tall ? Math.min(W * .19, H * .1) : H * .135, dy: tall ? H * .845 : H * .77};
+  g.font = (tall ? Math.min(W * .092, H * .05) : Math.min(H * .05, W * .031)) * opt.size / 100;
+  sky.width = W * dpr; sky.height = H * dpr;
+  box(sky, 0, 0, W, H);
+  g.D = Math.max(W, H) * .72;
+  blobs.forEach(b => box(b, 0, 0, g.D, g.D));
+  box($('ring'), g.cx - S / 2, g.cy - S / 2, S, S);
+  for (const {c} of [...layers, ...comets]) c.width = c.height = Math.round(S * dpr);
+  const tw = Math.min(W * .9, S * 1.1);
+  box($('title'), g.cx - tw / 2, g.cy + S * (tall ? .43 : .5) + 4, tw, 30);
+  $('title').style.fontSize = Math.max(14, S * .032) + 'px';
+  box($('lines'), g.lx - g.lw / 2, g.ly - g.lh / 2, g.lw, g.lh);
+  box($('note'), g.lx - g.lw / 2, g.ly - 14, g.lw, 30);
+  $('note').style.fontSize = Math.max(15, g.font * .42) + 'px';
+  box($('list'), 0, g.dy, 0, 0);
+  box($('disc'), -g.R, -g.R, g.R * 2, g.R * 2);
+  paintRing(); paintBlobs();
+  rows.forEach(r => r.el.remove());
+  rows = [];
+  placeRows(false);
+  resetLines();
+}
+
+/* ---------------- halka ---------------- */
+let ringColor = color, ringAlpha = 1, energy = 0, thump = 0, bloom = 0, T = Math.random() * 50, kick = 0, spin = 0;
+function paintRing() {
+  ringColor = color;
+  for (const {c, s} of layers) {
+    const x = c.getContext('2d'), w = c.width, col = shiftHue(ringColor, s.hue);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, w); x.translate(w / 2, w / 2);
+    const p = new Path2D();
+    for (let i = 0; i < 160; i++) {
+      const a = i * TAU / 160, q = w * (s.r + s.amp * (.68 * Math.sin(s.n * a) + .32 * Math.sin((s.n - 2) * a + 1.3)));
+      p.lineTo(q * Math.cos(a), q * Math.sin(a));
+    }
+    p.closePath();
+    const gr = x.createRadialGradient(0, 0, w * .24, 0, 0, w * (s.r + s.amp));
+    gr.addColorStop(0, rgba(col, s.fill * .35)); gr.addColorStop(1, rgba(col, s.fill));
+    x.fillStyle = gr; x.fill(p);
+    for (const [lw, a] of [[.022, .07], [.012, .13], [.0035, .95]]) {
+      x.lineWidth = Math.max(1.2, w * lw); x.strokeStyle = rgba(col, a * s.line); x.stroke(p);
+    }
+  }
+  const pale = ringColor.map(v => v + (1 - v) * .55);
+  comets.forEach(({c}, n) => {
+    const x = c.getContext('2d'), w = c.width, R = w * (n ? .372 : .353), sweep = n ? -1.2 : 1.7;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, w); x.translate(w / 2, w / 2);
+    for (let i = 0; i < 70; i++) {
+      x.lineWidth = w * (.0012 + .0042 * i / 70); x.strokeStyle = rgba(pale, .75 * (i / 70) ** 2);
+      x.beginPath(); x.arc(0, 0, R, -sweep * (1 - i / 70), -sweep * (1 - (i + 1) / 70), sweep < 0); x.stroke();
+    }
+    for (const [s, a] of [[.016, .12], [.01, .25], [.0052, 1]]) {
+      x.fillStyle = rgba(pale, a); x.beginPath(); x.arc(R, 0, w * s, 0, TAU); x.fill();
+    }
+  });
+  $('glow').style.background = `radial-gradient(circle closest-side,${rgba(ringColor, .5)} 40%,${rgba(ringColor, .17)} 66%,${rgba(ringColor, 0)})`;
+  $('track').firstElementChild.style.background = rgba(pale, .9);
+}
+function paintBlobs() {
+  blobs.forEach((b, i) => {
+    const c = shiftHue(color, [0, 20, -26][i]);
+    b.style.background = `radial-gradient(circle closest-side,${[0, .2, .4, .6, .8, 1].map(f =>
+      `${rgba(c, (.5 * (.5 + .5 * Math.cos(Math.PI * f)) ** 1.6).toFixed(3))} ${f * 100}%`).join(',')})`;
+  });
+}
+let fadeStep = 0;
+function setColor(c) { if (String(c) !== String(color)) { color = c; fadeStep = 1; } }
+
+/* ---------------- ritim ---------------- */
+let mic = null;
+async function toggleMic() {
+  if (mic) {
+    mic.stream.getTracks().forEach(t => t.stop());
+    mic.ctx.close();
+    mic = null;
+  } else {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+      const ctx = new AudioContext(), an = ctx.createAnalyser();
+      an.fftSize = 2048; an.smoothingTimeConstant = .55;
+      ctx.createMediaStreamSource(stream).connect(an);
+      mic = {stream, ctx, an, data: new Uint8Array(an.frequencyBinCount), peak: .2, avg: 0, beat: 0};
+      toast('Halka artık odadaki müziğe göre atıyor. Ses kaydedilmez.');
+    } catch { toast('Mikrofon izni verilmedi.'); }
+  }
+  $('bMic').setAttribute('aria-pressed', String(!!mic));
+}
+function drive() {
+  if (!playing) return 0;
+  if (mic) {
+    mic.an.getByteFrequencyData(mic.data);
+    const hz = mic.ctx.sampleRate / mic.an.fftSize;
+    let m = 0;
+    for (let i = Math.max(1, Math.floor(45 / hz)); i <= Math.ceil(170 / hz); i++) m = Math.max(m, mic.data[i] / 255);
+    mic.peak = Math.max(m, mic.peak * .9985, .12);
+    mic.avg += (m - mic.avg) * .05;
+    const v = clamp01((m / mic.peak - .45) / .55);
+    if (v > .55 && m > mic.avg * 1.12 && now() - mic.beat > .38) { mic.beat = now(); wave(.3 + v * .4); }
+    return v * .75;
+  }
+  // Tarayıcı Spotify'ın sesini dinleyemez; mikrofon kapalıyken yumuşak bir nabız kullanılır.
+  return (.5 + .14 * Math.sin(T * .43)) * Math.exp(-3.6 * (T * 1.65 % 1));
+}
+const wave = power => { waves.push({age: 0, power}); if (waves.length > 4) waves.shift(); };
+
+/* ---------------- kapak ve liste ---------------- */
+function setFace(host, url) {
+  if (host.dataset.url === url) return;
+  host.dataset.url = url;
+  const f = el('div', 'face');
+  f.style.backgroundImage = url ? `url("${url.replace(/["\\\n]/g, '')}")` : 'none';
+  const old = host.querySelectorAll('.face');
+  old.length ? old[old.length - 1].after(f) : host.prepend(f);
+  if (!old.length) return;
+  f.animate([{opacity: 0}, {opacity: 1}], {duration: 600, easing: 'ease-out'}).finished
+    .catch(() => {}).then(() => old.forEach(o => o.remove()));
+}
+let rows = [], wheel = null, items = [], holdUntil = 0;
+const nameKey = t => t.title + '|' + t.artist;
+function listItems() {
+  if (!track) return [];
+  const before = past.filter(p => nameKey(p) !== nameKey(track)).slice(0, SIDE).reverse();
+  return [...before.map((e, i) => ({...e, slot: i - before.length})), {...track, slot: 0},
+    ...queue.slice(0, SIDE).map((e, i) => ({...e, slot: i + 1}))];
+}
+function syncList() {
+  if (now() < holdUntil && items.find(e => e.slot === 0)?.title !== track?.title) { setTimeout(syncList, 300); return; }
+  const next = listItems(), key = JSON.stringify(next.map(e => [e.title, e.artist, e.art, e.slot, e.uri]));
+  if (key === syncList.key) return;
+  syncList.key = key;
+  items = next;
+  placeRows(true);
+}
+function predict(slot) {
+  if (!items.some(e => e.slot === slot)) return;
+  items = items.map(e => ({...e, slot: e.slot - slot})).filter(e => Math.abs(e.slot) <= SIDE);
+  syncList.key = '';
+  holdUntil = now() + 2.5;
+  placeRows(true);
+  setTimeout(syncList, 3500);
+}
+function placeRows(animate) {
+  if (!G || !items.length && !rows.length) return;
+  const {R} = G, th = R * .36, rad = R * 1.14 + th / 2, seen = {};
+  const old = new Map(rows.filter(r => !r.leaving).map(r => [r.id, r]));
+  const ids = items.map(e => { const b = nameKey(e); seen[b] = (seen[b] ?? 0) + 1; return b + seen[b]; });
+  const cur = items.findIndex(e => e.slot === 0), was = rows.find(r => !r.leaving && r.to === 0);
+  const shift = animate && was && was.id !== ids[cur] ? old.get(ids[cur])?.to || 1 : 0;
+  items.forEach((e, i) => {
+    let r = old.get(ids[i]);
+    old.delete(ids[i]);
+    if (!r) {
+      r = {id: ids[i], slot: e.slot + (animate ? shift : 0), alpha: 0, el: el('button', 'row gpu', $('list'))};
+      r.dot = el('div', 'dot', r.el);
+      const tx = el('div', '', r.el);
+      tx.style.cssText = `margin-left:${R * .1}px;min-width:0`;
+      r.b = el('b', '', tx); r.s = el('span', '', tx);
+      const max = G.tall ? Math.min(R * 3.4, G.W - rad - th * 2) : R * 2.5;
+      Object.assign(r.el.style, {left: rad - th / 2 + 'px', top: -th * .62 + 'px', height: th * 1.24 + 'px', maxWidth: max + th + 'px', transformOrigin: `${-(rad - th / 2)}px 50%`});
+      Object.assign(r.dot.style, {width: th + 'px', height: th + 'px'});
+      r.b.style.fontSize = Math.max(12, R * .15) + 'px'; r.s.style.fontSize = Math.max(11, R * .118) + 'px';
+      r.el.onclick = () => choose(r.e);
+      rows.push(r);
+    }
+    r.e = e; r.to = e.slot; r.toA = [1, .72, .5][Math.abs(e.slot)] ?? .4;
+    r.b.textContent = cleanTitle(e.title); r.s.textContent = e.artist;
+    r.dot.style.backgroundImage = e.art ? `url("${e.art.replace(/["\\\n]/g, '')}")` : 'none';
+  });
+  for (const r of old.values()) { r.leaving = true; r.to = r.slot - shift; r.toA = 0; r.el.style.pointerEvents = 'none'; }
+  rows.forEach(r => { r.from = r.slot; r.fromA = r.alpha; r.lag = shift ? Math.min(.18, Math.max(0, .045 * (shift > 0 ? r.to + SIDE : SIDE - r.to))) : 0; });
+  wheel = {k: animate ? 0 : 1, kick, shift};
+  stepWheel(0);
+}
+function stepWheel(dt) {
+  if (!wheel) return;
+  wheel.k = Math.min(1, wheel.k + dt / .85);
+  const {k} = wheel;
+  for (const r of rows) {
+    const q = clamp01(k * 1.18 - r.lag);
+    r.slot = r.from + (r.to - r.from) * spring(q);
+    r.alpha = clamp01(r.fromA + (r.toA - r.fromA) * easeOut(q));
+    const z = 1 + (BIG - 1) * Math.max(0, 1 - Math.abs(r.slot));
+    r.el.style.transform = `rotate(${r.slot * STEP}deg)`;
+    r.el.style.opacity = r.alpha;
+    r.dot.style.transform = `scale(${z})`;
+  }
+  kick = wheel.kick - wheel.shift * 80 * spring(clamp01(k * 1.18));
+  if (k >= 1) {
+    rows.filter(r => r.leaving).forEach(r => r.el.remove());
+    rows = rows.filter(r => !r.leaving);
+    wheel = null;
+  }
+}
+
+/* ---------------- sözler ---------------- */
+let lyrics = [], line = -1, current = null, leaving = [], recent = {}, noteTimer = 0, locale = 'en';
+function note(text, ms = 0) {
+  clearTimeout(noteTimer);
+  $('note').textContent = text;
+  $('note').style.opacity = text ? 1 : 0;
+  if (ms) noteTimer = setTimeout(() => { $('note').style.opacity = 0; }, ms);
+}
+function pick(kind, set) {
+  const used = recent[kind] ??= [], all = Object.keys(set);
+  while (used.length > all.length * .6) used.shift();
+  const free = all.filter(n => !used.includes(n)), n = free[Math.floor(Math.random() * free.length)];
+  used.push(n);
+  return n;
+}
+function resetLines() {
+  leaving.forEach(l => l.box.remove());
+  leaving = [];
+  current?.box.remove();
+  current = null;
+  line = -1;
+}
+function dropLine() {
+  if (!current) return;
+  current.items.forEach(it => { it.seen = it.o; });
+  current.out = 0;
+  leaving.push(current);
+  current = null;
+}
+function buildLine(index) {
+  const {t, text} = lyrics[index], end = lyrics[index + 1]?.t ?? t + 5, size = G.font;
+  const words = text.toLocaleUpperCase(locale).split(/\s+/), longest = words.reduce((a, b) => b.length > a.length ? b : a, '');
+  const b = el('div', 'line');
+  const weights = words.map(w => w.length + 2), total = weights.reduce((a, c) => a + c, 0);
+  const span = Math.min((end - t) * .85, total * .09), letters = text.replace(/\s/g, '').length;
+  const spell = letters >= 3 && letters <= 18 && end - t > 1.2 && Math.random() < .45;
+  const its = [];
+  let acc = 0;
+  words.forEach((w, i) => {
+    const big = words.length > 2 && w === longest && w.length > 3, parts = spell ? [...w] : [w];
+    parts.forEach((p, c) => {
+      const s = el('span', 'word gpu', b);
+      s.textContent = p;
+      s.style.cssText = `font-size:${size * (big ? 1.26 : 1)}px;font-weight:${big ? 900 : 800};text-shadow:0 0 ${size * .16}px ${rgba(color, .75)},0 0 ${size * .4}px ${rgba(color, .55)}`;
+      its.push({s, joined: c > 0, start: t + span * (acc + weights[i] * c / parts.length) / total, r: [0, 0, 0].map(() => Math.random() * 2 - 1), o: 0});
+    });
+    acc += weights[i];
+  });
+  $('lines').append(b);
+  its.forEach(it => { it.w = it.s.offsetWidth; it.h = it.s.offsetHeight; });
+  const gap = size * .27, groups = [], lines = [[]];
+  for (const it of its) it.joined ? groups.at(-1).push(it) : groups.push([it]);
+  const wide = g => g.reduce((a, o) => a + o.w, 0);
+  let used = 0;
+  for (const g of groups) {
+    if (used && used + gap + wide(g) > G.lw * .95) { lines.push([]); used = 0; }
+    used += (used ? gap : 0) + wide(g);
+    lines.at(-1).push(g);
+  }
+  const [, shift, tilt] = LAYOUT[pick('layout', LAYOUT)];
+  const hs = lines.map(l => Math.max(...l.flat().map(o => o.h)));
+  const ws = lines.map(l => l.reduce((a, g) => a + wide(g), 0) + gap * (l.length - 1));
+  const widest = Math.max(...ws), block = Math.min(G.lw, widest + (lines.length > 1 ? size * .9 : 0));
+  // Ekrana sığmayan tek uzun kelime ya da çok satır, bütün olarak küçültülür.
+  const fit = Math.min(1, G.lw / widest, G.lh / hs.reduce((a, c) => a + c, 0));
+  let y = (G.lh - hs.reduce((a, c) => a + c, 0)) / 2;
+  lines.forEach((l, k) => {
+    let x = (G.lw - ws[k]) / 2 + shift(k, lines.length) * (block - ws[k]) / 2;
+    for (const g of l) {
+      for (const o of g) { o.s.style.left = x + 'px'; o.s.style.top = y + (hs[k] - o.h) / 2 + 'px'; x += o.w; }
+      x += gap;
+    }
+    y += hs[k];
+  });
+  b.style.transform = `rotate(${G.tall ? tilt * .6 : tilt}deg) scale(${fit})`;
+  const time = Math.min(.58, Math.max(.2, (end - t) * .3));
+  return {box: b, items: its, rise: size, age: leaving.length ? -.18 : 0, time, spread: Math.min(.5, time * .7, .05 * its.length),
+    enter: pick('enter', ENTER), sing: pick('sing', SING), idle: pick('idle', IDLE), leave: pick('leave', LEAVE), ease: pick('ease', EASE), order: pick('order', ORDER)};
+}
+function pose(it, rise, o, ...ps) {
+  let x = 0, y = 0, z = 1, a = 0, f = 0, g = 0;
+  for (const p of ps) { x += p.x ?? 0; y += p.y ?? 0; z *= p.z ?? 1; a += p.a ?? 0; f += p.f ?? 0; g += p.g ?? 0; }
+  it.o = clamp01(o);
+  it.s.style.opacity = it.o.toFixed(3);
+  it.s.style.transform = `translate3d(${(x * rise).toFixed(2)}px,${(y * rise).toFixed(2)}px,0)` +
+    (f ? ` rotateX(${f.toFixed(1)}deg)` : '') + (g ? ` rotateY(${g.toFixed(1)}deg)` : '') + (a ? ` rotate(${a.toFixed(2)}deg)` : '') + ` scale(${z.toFixed(4)})`;
+}
+function stepLyrics(dt) {
+  leaving = leaving.filter(l => {
+    l.out = Math.min(1, l.out + dt / .36);
+    const n = l.items.length, order = ORDER[l.order][1], go = LEAVE[l.leave][1];
+    l.items.forEach((it, i) => { const q = clamp01(l.out * 1.3 - .3 * order(i, n, it.r)); pose(it, l.rise, it.seen * (1 - q) ** 2, go(q ** 1.6, i, n, it.r), it.idle ?? NONE); });
+    if (l.out >= 1) l.box.remove();
+    return l.out < 1;
+  });
+  if (!lyrics.length) return;
+  const t = songPos() - opt.offset / 1000;
+  let i = Math.min(line, lyrics.length - 1);
+  while (i >= 0 && lyrics[i].t > t) i--;
+  while (i + 1 < lyrics.length && lyrics[i + 1].t <= t) i++;
+  if (i !== line) {
+    line = i;
+    dropLine();
+    if (i >= 0 && lyrics[i].text) { note(''); current = buildLine(i); }
+  }
+  if (!current) return;
+  const l = current, n = l.items.length, enter = ENTER[l.enter][1], sing = SING[l.sing][1], idle = IDLE[l.idle][1], ease = EASE[l.ease][1], order = ORDER[l.order][1];
+  l.age += dt;
+  l.items.forEach((it, i) => {
+    const u = clamp01((l.age - order(i, n, it.r) * l.spread) / l.time), q = clamp01((t - it.start) / .42);
+    it.idle = idle(l.age, i, n, thump);
+    pose(it, l.rise, clamp01(u * 1.7) * (.24 + .76 * easeOut(q)), u < 1 ? enter(1 - ease(u), i, n, it.r) : NONE,
+      q > 0 && q < 1 ? sing(Math.sin(Math.PI * easeOut(q)), q, i, it.r) : NONE, it.idle);
+  });
+}
+function cleanTitle(t) {
+  const x = 'feat|ft\\.|with |remaster|live|version|edit|mono|stereo|deluxe|bonus|explicit|official|lyric|audio|video|from ';
+  return t.replace(new RegExp(`\\s*[([][^)\\]]*\\b(?:${x})[^)\\]]*[)\\]]`, 'gi'), '').replace(new RegExp(`\\s+-\\s+[^-]*\\b(?:${x}).*$`, 'i'), '')
+    .replace(/\s+(?:feat|ft)\.?\s.*$/i, '').trim() || t;
+}
+const flat = t => t.toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+const same = (a, b) => { const x = flat(a), y = flat(b); return !x || !y || x.includes(y) || y.includes(x); };
+const parseLrc = text => text.split('\n').flatMap(l => {
+  const body = l.replace(/\[[^\]]*\]/g, '').trim();
+  return [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map(m => ({t: +m[1] * 60 + +m[2], text: body}));
+}).sort((a, b) => a.t - b.t);
+function spread(ls, length) {
+  const total = length || 200, start = Math.min(14, total * .07), ws = ls.map(l => l ? l.length + 14 : 10), sum = ws.reduce((a, b) => a + b, 0);
+  let t = start;
+  return ls.map((text, i) => { const r = {t, text}; t += (total * .94 - start) * ws[i] / sum; return r; });
+}
+async function findLyrics(tr) {
+  const key = tr.id, cache = store.get('sozler', []), hit = cache.find(c => c.k === key);
+  if (hit) return {lines: hit.l};
+  const json = async (path, q) => {
+    let last;
+    for (let i = 0; i < 3 && track === tr; i++) {
+      if (i) await new Promise(r => setTimeout(r, 1200 * i));
+      try {
+        const r = await fetch(`https://lrclib.net/api/${path}?${new URLSearchParams(Object.entries(q).filter(([, v]) => v))}`, {signal: AbortSignal.timeout(15000)});
+        if (r.ok) return await r.json();
+        if (r.status === 404 || r.status === 400) return null;
+        last = new Error('HTTP ' + r.status);
+      } catch (e) { last = e; }
+    }
+    if (last) throw last;
+    return null;
+  };
+  const title = cleanTitle(tr.title);
+  const shape = x => x?.syncedLyrics ? {lines: parseLrc(x.syncedLyrics)} : x?.plainLyrics ? {plain: x.plainLyrics.split('\n').map(l => l.trim())} : x?.instrumental ? {instrumental: true} : null;
+  const choose = list => {
+    const ok = (Array.isArray(list) ? list : []).map(x => ({x, d: Math.abs((x.duration ?? 0) - tr.length)}))
+      .filter(({x, d}) => d <= 12 && same(cleanTitle(x.trackName ?? ''), title) && same(x.artistName ?? '', tr.lead)).sort((a, b) => a.d - b.d).map(o => o.x);
+    return ok.find(x => x.syncedLyrics) ?? ok.find(x => x.plainLyrics);
+  };
+  const jobs = [
+    json('get', {track_name: tr.title, artist_name: tr.lead, album_name: tr.album, duration: Math.round(tr.length)}).then(shape),
+    json('search', {track_name: title, artist_name: tr.lead}).then(l => shape(choose(l))),
+    json('search', {q: `${title} ${tr.lead}`}).then(l => shape(choose(l))),
+  ];
+  const rest = [];
+  let failed = 0;
+  const synced = await new Promise(done => {
+    let left = jobs.length;
+    jobs.forEach(j => j.then(r => { if (r?.lines?.length) done(r); else if (r) rest.push(r); }, () => { failed++; }).finally(() => { if (!--left) done(null); }));
+  });
+  if (synced) {
+    store.set('sozler', [{k: key, l: synced.lines}, ...cache].slice(0, 40));
+    return synced;
+  }
+  const plain = rest.find(r => r.plain?.some(Boolean));
+  if (plain) return {lines: spread(plain.plain, tr.length), estimated: true};
+  if (rest.some(r => r.instrumental)) return {instrumental: true};
+  if (failed === jobs.length) throw new Error('ağ');
+  return {};
+}
+async function loadLyrics() {
+  const tr = track;
+  dropLine();
+  lyrics = [];
+  line = -1;
+  if (tr.lyrics) { useLyrics(tr.lyrics); return; }
+  note('Sözler aranıyor…');
+  let r;
+  try { r = await findLyrics(tr); } catch {
+    if (track === tr) note('Söz sunucusuna ulaşılamadı', 8000);
+    return;
+  }
+  if (track !== tr) return;
+  if (!r.lines?.length) { note(r.instrumental ? 'Enstrümantal' : 'Bu şarkının sözü bulunamadı', 6000); return; }
+  note(r.estimated ? 'Sözlerin zamanlaması tahminidir' : '', 2500);
+  useLyrics(r.lines);
+}
+function useLyrics(l) {
+  lyrics = l;
+  line = -1;
+  locale = /[ğışĞİŞ]/.test(l.map(x => x.text).join(' ')) ? 'tr' : 'en';
+}
+
+/* ---------------- kare döngüsü ---------------- */
+let last = now(), P = Math.random() * 100, bass = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const t0 = now(), dt = Math.min(.05, t0 - last);
+  last = t0;
+  if (!G || !track) return;
+  const before = Math.floor(T * 1.65 / 4);
+  T += dt;
+  energy += ((playing ? 1 : 0) - energy) * Math.min(1, dt * 2.2);
+  const d = drive();
+  thump += (d - thump) * Math.min(1, dt * 14);
+  if (playing && !mic && Math.floor(T * 1.65 / 4) !== before) wave(.5);
+  if (fadeStep) {
+    ringAlpha = clamp01(ringAlpha + (fadeStep === 1 ? -dt / .28 : dt / .45));
+    if (fadeStep === 1 && !ringAlpha) { paintRing(); paintBlobs(); fadeStep = 2; }
+    else if (fadeStep === 2 && ringAlpha === 1) fadeStep = 0;
+  }
+  const e = energy, hit = thump * e, al = ringAlpha * ringAlpha * (3 - 2 * ringAlpha), {W, H, S, cx, cy, dpr} = G;
+  layers.forEach((l, i) => {
+    l.a = (l.a + l.s.speed * dt * e * (1 + hit * 1.8)) % 360;
+    const z = .93 + .07 * e + e * .022 * Math.sin(T * (.9 + i * .27) + i * 2.1) + hit * (.15 - i * .035);
+    l.c.style.transform = `rotate(${l.a.toFixed(3)}deg) scale(${z.toFixed(4)})`;
+    l.c.style.opacity = al * (.55 + .45 * e);
+  });
+  comets.forEach((c, i) => {
+    c.a = (c.a + c.v * dt * e * (1 + hit)) % 360;
+    c.c.style.transform = `rotate(${c.a.toFixed(3)}deg) scale(${(1 + hit * .07 + .015 * Math.sin(T * .7 + i * 3)).toFixed(4)})`;
+    c.c.style.opacity = al * e;
+  });
+  if (playing) spin = (spin + 12 * dt) % 360;
+  $('cover').style.transform = `rotate(${spin.toFixed(3)}deg) scale(${(1 + hit * .035).toFixed(4)})`;
+  $('glow').style.transform = `scale(${(1 + hit * .2).toFixed(4)})`;
+  $('glow').style.opacity = al * Math.min(1, .47 + .16 * e + hit * .75);
+  stepWheel(dt);
+  $('disc').style.transform = `rotate(${(spin + kick).toFixed(3)}deg)`;
+
+  // Arka plan
+  bass += (d - bass) * Math.min(1, dt * 9);
+  bloom += ((playing ? 1 : .35) - bloom) * Math.min(1, dt * 1.6);
+  P += dt * (1 + bass * 1.5) * (.15 + .85 * e);
+  const power = opt.glow / 100;
+  blobs.forEach((b, i) => {
+    const v = [.11, .083, .067][i], o = i * 2.1;
+    const x = W * (.5 + .42 * Math.sin(P * v + o * 1.7)) - G.D / 2, y = H * (.5 + .38 * Math.cos(P * v * 1.31 + o)) - G.D / 2;
+    b.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    b.style.opacity = clamp01(power * al * bloom * (.82 + .18 * Math.sin(P * .5 + i * 2)) * (.62 + bass * .75));
+  });
+  sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sx.clearRect(0, 0, W, H);
+  const inner = S * .28, far = Math.hypot(W, H) * .75;
+  sx.fillStyle = '#fff';
+  for (const s of stars) {
+    s.d += dt * e * s.v * (.018 + bass * .11) * (.3 + s.d);
+    if (s.d > 1) { s.d = 0; s.a = Math.random() * TAU; }
+    const r = inner + (far - inner) * s.d;
+    sx.globalAlpha = clamp01(.78 * Math.min(1, s.d * 6) * s.v * (.65 + .35 * Math.sin(P * 1.6 * s.v + s.t)) * (.35 + .65 * power));
+    sx.beginPath(); sx.arc(cx + Math.cos(s.a) * r, cy + Math.sin(s.a) * r, .6 + s.v * 1.1, 0, TAU); sx.fill();
+  }
+  for (let i = waves.length - 1; i >= 0; i--) {
+    const w = waves[i];
+    w.age += dt / 1.9;
+    if (w.age >= 1) { waves.splice(i, 1); continue; }
+    sx.globalAlpha = clamp01(.5 * w.power * 1.4 * Math.min(1, power * 1.3) * (1 - w.age) ** 2 * al);
+    sx.strokeStyle = rgba(ringColor, 1);
+    sx.lineWidth = Math.max(1.2, S * .004);
+    sx.beginPath(); sx.arc(cx, cy, S * .47 * (.6 + 1.5 * (1 - (1 - w.age) ** 2)), 0, TAU); sx.stroke();
+  }
+  sx.globalAlpha = 1;
+  stepLyrics(dt);
+  $('track').firstElementChild.style.transform = `scaleX(${track.length ? clamp01(songPos() / track.length).toFixed(5) : 0})`;
+}
+
+/* ---------------- Spotify ---------------- */
+const REDIRECT = location.origin + location.pathname;
+const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let token = store.get('anahtar', null), refreshing = null;
+async function login() {
+  const id = $('cid').value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(id)) { toast('Client ID 32 karakterli olmalı. Dashboard > Settings içinden kopyala.'); return; }
+  store.set('istemci', id);
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(48))), state = b64(crypto.getRandomValues(new Uint8Array(12)));
+  store.set('giris', {verifier, state});
+  const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({client_id: id, response_type: 'code', redirect_uri: REDIRECT,
+    scope: SCOPES, state, code_challenge_method: 'S256', code_challenge: challenge});
+}
+async function tokenCall(body) {
+  const r = await fetch('https://accounts.spotify.com/api/token', {method: 'POST', body: new URLSearchParams({client_id: store.get('istemci', ''), ...body})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error_description || 'giriş'), {status: r.status});
+  token = {a: j.access_token, r: j.refresh_token ?? token?.r, until: Date.now() + (j.expires_in - 60) * 1000};
+  store.set('anahtar', token);
+}
+async function finishLogin() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return;
+  const saved = store.get('giris', null);
+  history.replaceState(null, '', REDIRECT);
+  store.del('giris');
+  if (q.has('error') || !saved || q.get('state') !== saved.state) { toast('Spotify girişi tamamlanmadı.'); return; }
+  try { await tokenCall({grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: saved.verifier}); }
+  catch (e) { toast('Giriş olmadı: ' + e.message); }
+}
+let waitUntil = 0;
+async function api(method, path, body) {
+  if (!token) throw Object.assign(new Error('giriş yok'), {status: 401});
+  if (Date.now() < waitUntil) throw Object.assign(new Error('bekleniyor'), {status: 429});
+  if (Date.now() > token.until) {
+    refreshing ??= tokenCall({grant_type: 'refresh_token', refresh_token: token.r}).finally(() => { refreshing = null; });
+    try { await refreshing; } catch (e) {
+      if (e.status >= 400 && e.status < 500) { signOut('Spotify oturumu bitti, tekrar giriş yap.'); }
+      throw e;
+    }
+  }
+  const r = await fetch('https://api.spotify.com/v1/me/player' + path, {method, headers: {Authorization: 'Bearer ' + token.a, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
+  if (r.status === 429) waitUntil = Date.now() + 1000 * (+r.headers.get('Retry-After') || 5);
+  if (r.status === 401) token.until = 0;
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw Object.assign(new Error(j.error?.message ?? 'HTTP ' + r.status), {status: r.status, reason: j.error?.reason});
+  }
+  if (r.status === 204) return null;
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return null; }
+}
+const shapeTrack = i => {
+  if (!i?.name) return null;
+  const names = (i.artists ?? []).map(a => a.name), imgs = i.album?.images ?? i.images ?? [];
+  return {id: i.id ?? i.uri, uri: i.uri, title: i.name, artist: names.join(', ') || i.show?.name || '', lead: names[0] ?? '', album: i.album?.name ?? '', length: (i.duration_ms ?? 0) / 1000, art: imgs[0]?.url ?? '', context: ''};
+};
+let pollTimer = 0, polling = false, misses = 0;
+const pollSoon = ms => { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms); };
+async function poll() {
+  if (demo || !token || document.hidden) return;
+  if (polling) { pollSoon(400); return; }
+  polling = true;
+  let next = 3000;
+  try {
+    const sent = now(), s = await api('GET', '?additional_types=track,episode');
+    misses = 0;
+    const t = shapeTrack(s?.item);
+    if (!t) { idleState(s ? 'Reklam ya da bilinmeyen içerik çalıyor' : 'Spotify\'da bir şarkı aç, burada belirecek'); }
+    else {
+      t.context = s.context?.uri ?? '';
+      const at = now(), pos = s.progress_ms / 1000 + (s.is_playing ? (at - sent) / 2 : 0);
+      setPlaying(s.is_playing);
+      if (!track || track.id !== t.id) { clock = {pos, at}; setTrack(t); }
+      else {
+        track.context = t.context;
+        // Küçük sapmalar yumuşakça düzeltilir ki kelimeler geri sıçramasın.
+        const guess = songPos(), off = pos - guess;
+        clock = {pos: Math.abs(off) < .4 ? guess + off * .25 : pos, at};
+      }
+      if (s.is_playing) next = Math.max(500, Math.min(3000, (t.length - pos) * 1000 + 350));
+      else next = 5000;
+    }
+  } catch (e) {
+    if (e.status === 429) next = Math.max(1000, waitUntil - Date.now());
+    else if (e.status === 401) next = 300;
+    else if (e.status === 403) { idleState('Spotify izin vermedi. Dashboard > User Management içinde hesabının ekli olduğundan emin ol.'); next = 15000; }
+    else { next = Math.min(20000, 3000 * ++misses); if (misses === 2) toast('Spotify\'a ulaşılamıyor, tekrar deneniyor.'); }
+  }
+  polling = false;
+  if (token) pollSoon(next);
+}
+async function loadQueue() {
+  const tr = track;
+  try {
+    const q = await api('GET', '/queue');
+    if (track !== tr) return;
+    queue = (q?.queue ?? []).map(shapeTrack).filter(Boolean);
+    syncList();
+  } catch { /* Sıra alınamazsa liste yalnızca çalan ve önceki şarkıları gösterir. */ }
+}
+function idleState(text) { if (!track) toast(text, 6000); setPlaying(false); }
+function setPlaying(p) {
+  if (p !== playing) { clock = {pos: songPos(), at: now()}; playing = p; }
+  $('bPlay').querySelector('path').setAttribute('d', p ? 'M6.500 5h4v14h-4zM13.500 5h4v14h-4z' : 'M7 4.500v15l13-7.500z');
+  p ? stayAwake() : letSleep();
+}
+function setTrack(t) {
+  if (track) {
+    past = [track, ...past.filter(p => nameKey(p) !== nameKey(track))].map(({lyrics: _, ...p}) => p).slice(0, 8);
+    if (!demo) store.set('gecmis', past);
+  }
+  track = t;
+  queue = queue[0] && nameKey(queue[0]) === nameKey(t) ? queue.slice(1) : queue.some(q => nameKey(q) === nameKey(t)) ? queue.slice(queue.findIndex(q => nameKey(q) === nameKey(t)) + 1) : [];
+  document.body.classList.add('live');
+  $('stage').classList.add('on');
+  $('title').textContent = t.artist ? `${cleanTitle(t.title)}  ·  ${t.artist}` : t.title;
+  document.title = t.title + ' · Müzik Halkası';
+  setFace($('cover'), t.art);
+  setFace($('disc'), t.art);
+  if (t.art) accentOf(t.art).then(c => { if (track === t) setColor(c); }, () => {});
+  if (demo) queue = demo.after(t);
+  syncList();
+  loadLyrics();
+  if (!demo) setTimeout(loadQueue, 300);
+}
+const explain = e => e.status === 404 ? 'Önce Spotify\'ı aç ve bir şarkı başlat.' : e.status === 403 ? 'Spotify bu komuta izin vermedi. Şarkı kontrolü için Premium gerekir.' : 'Komut gönderilemedi.';
+async function command(fn) { try { await fn(); } catch (e) { holdUntil = 0; toast(explain(e)); } pollSoon(350); }
+function playPause() {
+  const p = !playing;
+  setPlaying(p);
+  if (!demo) command(() => api('PUT', p ? '/play' : '/pause'));
+}
+function step(dir) {
+  if (demo) { demo.go(dir); return; }
+  if (dir > 0) predict(1);
+  command(() => api('POST', dir > 0 ? '/next' : '/previous'));
+}
+function choose(e) {
+  if (e.slot === 0) { playPause(); return; }
+  if (demo) { demo.go(e.slot); return; }
+  const slot = e.slot;
+  predict(slot);
+  command(async () => {
+    if (slot > 0) for (let i = 0; i < slot; i++) await api('POST', '/next');
+    else {
+      const ctx = track.context;
+      try {
+        await api('PUT', '/play', /^spotify:(album|playlist):/.test(ctx) ? {context_uri: ctx, offset: {uri: e.uri}} : {uris: [e.uri]});
+      } catch (err) {
+        if (err.status !== 400 && err.status !== 404 || !ctx) throw err;
+        await api('PUT', '/play', {uris: [e.uri]});
+      }
+    }
+  });
+}
+
+/* ---------------- deneme modu ---------------- */
+function startDemo() {
+  const art = hues => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 400;
+    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 400, 400);
+    g.addColorStop(0, `hsl(${hues[0]} 75% 22%)`); g.addColorStop(1, `hsl(${hues[1]} 95% 64%)`);
+    x.fillStyle = g; x.fillRect(0, 0, 400, 400);
+    x.globalAlpha = .35; x.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(200, 420, 60 + i * 60, 0, TAU); x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke(); }
+    return c.toDataURL('image/jpeg', .85);
+  };
+  const say = (step, ...l) => l.map((text, i) => ({t: 1 + i * step, text}));
+  const songs = [
+    ['Gece Hattı', 'Deneme Orkestrası', [320, 340], say(2.8, 'Bu bir deneme şarkısı', 'Sözler böyle akacak', 'Her satır başka türlü gelir', 'Işık', 'Kapağın rengini alır', 'Şimdi listeden başka bir şarkı seç', 'Döndü bak')],
+    ['Turuncu Oda', 'Deneme Orkestrası', [10, 28], say(2.4, 'İkinci deneme başladı', 'Halka yeni renge geçti', 'Plak aynı yöne savruldu', 'Dokun', 'Durdur ya da devam et')],
+    ['Yağmur Provası', 'Üç Kişilik Yazı', [180, 195], say(3, 'Yavaş yavaş süzülen bir satır', 'Ardından kısa bir tane', 'Sessizlik', 'Sonra uzun ve sakin bir cümle daha gelir')],
+    ['Mor Durak', 'Üç Kişilik Yazı', [265, 285], say(2.6, 'Telefonda dikey dururken', 'Bilgisayarda yatay', 'İkisinde de tam ekran')],
+    ['Son Vapur', 'Kıyı', [205, 215], say(2.8, 'Liste baştan başlıyor', 'Giriş yapınca kendi müziğin gelir')],
+  ].map(([title, artist, h, lyr], i) => ({id: 'demo' + i, uri: '', title, artist, lead: artist, album: '', length: 24, art: art(h), context: '', lyrics: lyr}));
+  let k = 0;
+  demo = {
+    after: t => { const i = songs.findIndex(s => s.id === t.id); return [1, 2].map(n => songs[(i + n) % songs.length]); },
+    go: d => { predict(d); k = (k + d + songs.length * 5) % songs.length; clock = {pos: 0, at: now()}; setTrack({...songs[k]}); setPlaying(true); clock = {pos: 0, at: now()}; },
+  };
+  past = [songs[4], songs[3]];
+  $('setup').classList.remove('on');
+  setTrack({...songs[0]});
+  setPlaying(true);
+  clock = {pos: 0, at: now()};
+  clearInterval(startDemo.t);
+  startDemo.t = setInterval(() => { if (demo && playing && songPos() >= 23.5) demo.go(1); }, 250);
+  toast('Deneme modu. Giriş için ayarlardan çıkış yap.', 5000);
+}
+
+/* ---------------- arayüz ---------------- */
+let toastTimer = 0, idleTimer = 0, lock = null;
+function toast(text, ms = 4000) { $('toast').textContent = text; $('toast').style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').style.opacity = 0; }, ms); }
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!document.querySelector('.panel.on') && !$('bar').matches(':focus-within')) document.body.classList.add('idle'); }, 3500);
+}
+async function stayAwake() { if (lock || document.hidden || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } catch { lock = null; } }
+function letSleep() { lock?.release().catch(() => {}); lock = null; }
+async function fullscreen() {
+  const d = document, r = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen ?? d.webkitExitFullscreen).call(d); return; }
+  const f = r.requestFullscreen ?? r.webkitRequestFullscreen;
+  if (!f) { toast('iPhone\'da tam ekran için: Paylaş > Ana Ekrana Ekle, sonra oradan aç.', 6000); return; }
+  try { await f.call(r, {navigationUI: 'hide'}); } catch { toast('Tarayıcı tam ekrana izin vermedi.'); }
+}
+function signOut(text) {
+  token = null; demo = null; track = null; letSleep();
+  store.del('anahtar');
+  clearTimeout(pollTimer);
+  $('prefs').classList.remove('on');
+  $('stage').classList.remove('on');
+  document.body.classList.remove('live');
+  resetLines(); lyrics = []; queue = []; items = []; syncList.key = '';
+  rows.forEach(r => r.el.remove()); rows = [];
+  past = store.get('gecmis', []);
+  showSetup();
+  if (text) toast(text);
+}
+function showSetup() {
+  const safe = location.protocol === 'https:' || /^(127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  $('unsafe').classList.toggle('hide', safe);
+  $('steps').classList.toggle('hide', !safe); $('cid').classList.toggle('hide', !safe); $('login').classList.toggle('hide', !safe);
+  $('redir').textContent = REDIRECT;
+  $('cid').value = store.get('istemci', '');
+  $('setup').classList.add('on');
+  wake();
+}
+function showPrefs() {
+  $('sOff').value = opt.offset; $('sSize').value = opt.size; $('sGlow').value = opt.glow;
+  const text = () => { $('vOff').textContent = opt.offset + ' ms'; $('vSize').textContent = '%' + opt.size; $('vGlow').textContent = '%' + opt.glow; };
+  text();
+  for (const [id, key] of [['sOff', 'offset'], ['sSize', 'size'], ['sGlow', 'glow']]) $(id).oninput = e => { opt[key] = +e.target.value; text(); store.set('ayar', opt); if (key === 'size') layout(); };
+  $('prefs').classList.add('on');
+}
+$('login').onclick = () => login().catch(() => toast('Giriş başlatılamadı.'));
+$('cid').onkeydown = e => { if (e.key === 'Enter') $('login').click(); };
+$('demo').onclick = startDemo;
+$('bPrev').onclick = () => step(-1); $('bNext').onclick = () => step(1);
+$('bPlay').onclick = $('cover').onclick = $('disc').onclick = playPause;
+$('bMic').onclick = toggleMic; $('bFull').onclick = fullscreen; $('bPrefs').onclick = showPrefs;
+$('close').onclick = () => { $('prefs').classList.remove('on'); wake(); };
+$('logout').onclick = () => signOut();
+$('prefs').onclick = e => { if (e.target === $('prefs')) $('close').click(); };
+for (const ev of ['pointermove', 'pointerdown', 'keydown']) addEventListener(ev, wake, {passive: true});
+addEventListener('keydown', e => {
+  if (e.target.matches?.('input') || document.querySelector('.panel.on')) { if (e.key === 'Escape' && !e.target.matches?.('input[type=text]')) $('prefs').classList.remove('on'); return; }
+  if (!track) return;
+  if (e.key === 'f' || e.key === 'F') fullscreen();
+  else if (e.key === ' ' && !e.target.matches?.('button')) { e.preventDefault(); playPause(); }
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+});
+// Listede tekerlek; telefonda yukarı/aşağı ya da yana kaydırma şarkı değiştirir.
+let wheelAt = 0, touch = null;
+const flick = d => { if (now() - wheelAt > .6) { wheelAt = now(); step(d); } };
+$('list').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 3) flick(Math.sign(e.deltaY)); }, {passive: true});
+$('stage').addEventListener('touchstart', e => { const t = e.touches[0]; touch = e.touches.length === 1 ? {x: t.clientX, y: t.clientY, list: !!e.target.closest('#list')} : null; }, {passive: true});
+$('stage').addEventListener('touchend', e => {
+  if (!touch) return;
+  const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) flick(dx < 0 ? 1 : -1);
+  else if (touch.list && Math.abs(dy) > 36) flick(dy < 0 ? 1 : -1);
+  touch = null;
+}, {passive: true});
+addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 120); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (playing) stayAwake(); pollSoon(0); } });
+
+(async () => {
+  layout();
+  requestAnimationFrame(frame);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  await finishLogin();
+  wake();
+  if (token) { document.body.classList.add('live'); poll(); } else showSetup();
+})();
+</script>
+</body>
+</html>
