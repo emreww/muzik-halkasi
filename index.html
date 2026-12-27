@@ -30,6 +30,10 @@ body.idle{cursor:none}
 #lines{pointer-events:none;perspective:900px}
 .line{position:absolute;inset:0}
 .word{position:absolute;white-space:pre;line-height:1.16;opacity:0}
+.kontur{color:#0008;-webkit-text-stroke:.035em #fff;paint-order:stroke fill}
+.etiket{background:var(--c);color:#08080c;padding:0 .25em;border-radius:.26em}
+.renkli{color:var(--c)}
+.nokta{width:.6em;height:.6em;border-radius:50%;background:var(--c)}
 #note{text-align:center;color:rgba(255,255,255,.65);font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
 #disc{border-radius:50%;overflow:hidden;background:#15151a;border:0;padding:0;cursor:pointer}
 #grooves{position:absolute;inset:0;border-radius:50%;background:
@@ -113,6 +117,7 @@ a{color:#fff}
   <label class="set"><span>Söz gecikmesi <b id="vOff"></b></span><input id="sOff" type="range" min="-3000" max="3000" step="50"></label>
   <label class="set"><span>Yazı boyutu <b id="vSize"></b></span><input id="sSize" type="range" min="50" max="160" step="5"></label>
   <label class="set"><span>Işık yoğunluğu <b id="vGlow"></b></span><input id="sGlow" type="range" min="0" max="100" step="5"></label>
+  <label class="set" style="display:flex;justify-content:space-between;align-items:center;min-height:44px">Emojiler <input id="sEmoji" type="checkbox" style="width:24px;height:24px;accent-color:#fff"></label>
   <button id="close" class="go">Tamam</button>
   <button id="logout" class="go alt">Çıkış yap</button>
 </div></div>
@@ -175,6 +180,34 @@ const ENTER = {
     capraz: ['', (j, i) => ({x: alt(i) * 1.3 * j, y: -alt(i) * 1.1 * j})],
     burgu: ['', j => ({g: 170 * j, y: 0.4 * j})],
     derin: ['', (j, i, n, r) => ({z: Math.max(0.05, 1 - 0.65 * j), y: r[0] * 0.8 * j})],
+    bulut: ['s', (j, i, n, r) => ({x: r[0] * 0.7 * j, y: r[1] * 0.5 * j, z: 1 + 0.35 * j})],
+    perde: ['s', (j, i) => ({f: alt(i) * 80 * j, y: 0.2 * j})],
+    yelken: ['s', j => ({g: 70 * j, x: 0.9 * j, z: 1 - 0.15 * j})],
+    goktasiYavas: ['s', j => ({x: 1.3 * j, y: -1.3 * j, z: 1 - 0.3 * j})],
+    esneme: ['s', (j, i, n) => ({x: mid(i, n) * 0.35 * j, z: 1 + 0.15 * j})],
+    ninni: ['s', (j, i) => ({y: 0.5 * Math.sin(j * 6 + i) * j, a: 8 * Math.sin(j * 6 + i) * j})],
+    kozadan: ['s', j => ({g: 80 * j, z: 1 - 0.55 * j, y: 0.3 * j})],
+    goktasi: ['h', (j, i, n, r) => ({x: 3.5 * j, y: -3 * j, z: 1 + 1.2 * j, a: r[0] * 50 * j})],
+    deprem: ['h', (j, i) => ({x: 0.6 * Math.sin(j * 60 + i * 3) * j, a: 14 * Math.sin(j * 47 + i) * j})],
+    isinlan: ['h', (j, i) => ({z: Math.max(0.03, 1 - 0.9 * j), y: alt(i) * 2.4 * j * j, o: j > 0.5 && Math.floor(j * 22) % 2 ? 0.2 : 1})],
+    hortum: ['h', (j, i, n) => ({x: 1.8 * j * Math.sin(j * 9 + i), y: -2.2 * j, g: 540 * j})],
+    topMermisi: ['h', (j, i, n) => ({x: -4.5 * j, y: -1.6 * Math.sin(Math.max(0, j) * 3.14), a: -220 * j})],
+    catirti: ['h', (j, i, n, r) => ({x: Math.round(r[0] * 3) * 0.8 * Math.ceil(Math.max(0, j) * 4) / 4, y: Math.round(r[1] * 2) * 0.5 * Math.ceil(Math.max(0, j) * 4) / 4})],
+    ziplaGel: ['h', (j, i) => ({x: -2.2 * j, y: -0.9 * Math.abs(Math.sin(j * 9.4))})],
+    dalgakiran: ['h', (j, i, n) => ({y: 2 * j, x: mid(i, n) * 0.5 * j, f: -120 * j})],
+    presle: ['h', j => ({z: 1 + 4 * j ** 3, f: 40 * j})],
+    carkifelek: ['h', (j, i, n) => ({a: 180 * j + mid(i, n) * 30 * j, x: -mid(i, n) * 0.8 * j, y: 1.2 * j})],
+    asiklar: ['', (j, i, n) => ({x: (i < n / 2 ? -1.5 : 1.5) * j, a: (i < n / 2 ? -18 : 18) * j})],
+    kutu: ['', j => ({g: 90 * j, x: 0.7 * j})],
+    sarmal: ['', (j, i) => ({x: 0.9 * j * Math.cos(j * 7 + i), y: 0.9 * j * Math.sin(j * 7 + i), z: 1 - 0.3 * j})],
+    gozKirp: ['', (j, i, n, r) => ({o: j > 0.05 && Math.floor(j * 14 + r[0] * 3) % 2 ? 0.15 : 1})],
+    lamba: ['', (j, i, n, r) => ({o: 0.35 + 0.65 * Math.abs(Math.cos(j * (9 + r[0] * 4)))})],
+    kanat: ['', (j, i) => ({g: alt(i) * 60 * j, a: alt(i) * 20 * j, y: -0.5 * j})],
+    trambolin: ['', (j, i) => ({y: 1.6 * j, z: 1 + 0.25 * Math.sin(j * 9)})],
+    tren: ['', (j, i) => ({x: (3 + 0.5 * i) * j})],
+    kelebek: ['', (j, i, n, r) => ({x: r[0] * 1.4 * j, y: r[1] * 1.4 * j, g: 70 * Math.sin(j * 16) * j})],
+    parasut: ['', (j, i) => ({y: -1.8 * j, a: 18 * Math.sin(j * 8 + i) * j})],
+    tersYuz: ['', j => ({f: 180 * j, z: 1 - 0.2 * j})],
 };
 // p: vurgu şiddeti (0-1-0), q: 0-1 ilerleme
 const SING = {
@@ -198,6 +231,20 @@ const SING = {
     cengel: ['', (p, q, i) => ({x: 0.07 * p, a: 6 * p})],
     capa: ['', (p, q, i) => ({y: 0.1 * p, a: -alt(i) * 4 * p})],
     halka: ['', (p, q) => ({x: 0.09 * Math.sin(q * TAU) * p, y: -0.09 * p})],
+    icCek: ['s', p => ({y: -0.05 * p, z: 1 + 0.07 * p})],
+    kivrim: ['s', (p, q, i) => ({g: 24 * Math.sin(q * TAU), y: -0.04 * p})],
+    yalpala: ['s', (p, q) => ({a: 6 * Math.sin(q * 9) * (1 - q), x: 0.04 * p})],
+    zilla: ['h', (p, q) => ({a: 16 * Math.sin(q * 22) * (1 - q), z: 1 + 0.12 * p})],
+    roketle: ['h', p => ({y: -0.4 * p, z: 1 + 0.15 * p})],
+    takla: ['h', (p, q) => ({f: 360 * easeOut(q), y: -0.25 * p})],
+    cark: ['h', (p, q) => ({a: 360 * easeOut(q), z: 1 + 0.15 * p})],
+    simsek: ['h', (p, q) => ({o: q < 0.7 && Math.floor(q * 18) % 2 ? 0.35 : 1, z: 1 + 0.2 * p})],
+    yumruk: ['h', (p, q) => ({z: 1 + 0.6 * Math.exp(-7 * q) * Math.min(1, q * 14) * (1 - q)})],
+    kalpAtisi: ['', (p, q) => ({z: 1 + 0.16 * Math.abs(Math.sin(q * TAU)) * (1 - q * 0.5) * (1 - q ** 6)})],
+    burgu: ['', (p, q, i) => ({g: alt(i) * 180 * p * 0.35, z: 1 + 0.1 * p})],
+    dans: ['', (p, q, i) => ({x: 0.09 * Math.sin(q * 12) * (1 - q), y: -0.1 * p, a: alt(i) * 7 * p})],
+    zoomla: ['', p => ({z: 1 + 0.3 * p})],
+    baloncuk: ['', p => ({y: -0.13 * p, z: 1 + 0.2 * p, f: -14 * p})],
 };
 const LEAVE = {
     yukari: ['s', k => ({y: -1.1 * k})],
@@ -228,6 +275,24 @@ const LEAVE = {
     merdiven: ['', (k, i) => ({x: (0.4 + 0.2 * i) * k, y: -(0.4 + 0.2 * i) * k})],
     burgu: ['', k => ({g: 160 * k, y: -0.5 * k})],
     capraz: ['', (k, i) => ({x: alt(i) * 1.4 * k, y: alt(i) * 1.1 * k})],
+    duman: ['s', (k, i, n, r) => ({y: -1.2 * k, x: r[0] * 0.5 * k, z: 1 + 0.5 * k, a: r[1] * 14 * k})],
+    batis: ['s', (k, i, n) => ({y: (0.8 + 0.12 * Math.abs(mid(i, n))) * k, z: 1 - 0.25 * k})],
+    kapan: ['s', k => ({f: 80 * k})],
+    ucurtma: ['s', (k, i) => ({x: 0.9 * k, y: -1.4 * k, a: 12 * Math.sin(k * 8 + i) * k})],
+    karadelik: ['h', (k, i, n) => ({x: -mid(i, n) * 1.4 * k, z: Math.max(0.02, 1 - k), a: 420 * k})],
+    bomba: ['h', (k, i, n, r) => ({x: (mid(i, n) + r[0]) * 2.4 * k, y: (r[1] - 0.4) * 3.2 * k, a: r[2] * 220 * k})],
+    ekranaCarp: ['h', k => ({z: 1 + 4 * k * k})],
+    asansorBoslugu: ['h', (k, i) => ({y: (2.5 + 0.5 * i) * k * k})],
+    sokElektrik: ['h', (k, i) => ({x: 0.4 * Math.sin(k * 55 + i * 2) * k, o: Math.floor(k * 16) % 2 ? 0.3 : 1})],
+    topac: ['h', k => ({a: 540 * k, z: Math.max(0.02, 1 - 0.8 * k), y: -0.8 * k})],
+    surukle: ['h', (k, i) => ({x: -(4 + 0.3 * i) * k, a: -10 * k})],
+    katla: ['', k => ({g: 90 * k, z: 1 - 0.2 * k})],
+    perdeInis: ['', k => ({f: -100 * k, y: 0.6 * k})],
+    karistir: ['', (k, i, n, r) => ({x: r[0] * 1.6 * k, a: r[1] * 180 * k, z: 1 - 0.5 * k})],
+    dalgaDalga: ['', (k, i) => ({y: Math.sin(k * 4 + i) * 1.1 * k, x: 0.7 * k})],
+    iplik: ['', (k, i, n) => ({x: -mid(i, n) * 0.9 * k, y: 1.2 * k})],
+    fermuar: ['', (k, i) => ({y: alt(i) * 0.9 * k, a: alt(i) * 22 * k})],
+    fener: ['', (k, i) => ({y: -(1 + 0.3 * alt(i)) * k, z: 1 - 0.3 * k, a: alt(i) * 10 * k})],
 };
 // Satır ekrandayken süren çok hafif hareket; t saniye.
 const IDLE = {
@@ -238,6 +303,11 @@ const IDLE = {
     dalgali: ['', (t, i) => ({y: 0.04 * Math.sin(t * 2.4 - i * 0.9)})],
     ritim: ['h', (t, i, n, thump) => ({y: -0.07 * thump})],
     genis: ['h', (t, i, n, thump) => ({x: mid(i, n) * 0.05 * thump})],
+    neon: ['', (t, i) => ({o: Math.sin(t * 13 + i * 4) > 0.96 ? 0.45 : 1})],
+    egilir: ['', (t, i) => ({g: 9 * Math.sin(t * 1.4 + i * 0.6)})],
+    ziplar: ['h', (t, i, n, thump) => ({y: alt(i) * 0.08 * thump, a: alt(i) * 4 * thump})],
+    atar: ['', (t, i, n, thump) => ({z: 1 + 0.09 * thump})],
+    kivranir: ['', (t, i) => ({a: 2 * Math.sin(t * 2 - i), y: 0.03 * Math.cos(t * 2 - i)})],
 };
 // Hareketin gidişi: 0'dan 1'e.
 const EASE = {
@@ -280,6 +350,346 @@ const LAYOUT = {
     capraz: ['', k => k % 2 ? 0.7 : -0.7, 0],
 };
 
+// ---- emoji ----------------------------------------------------------------
+// '=' ile başlayan yalnızca tam kelimeyle, diğerleri kelimenin başıyla eşleşir (ekler tutsun diye).
+const EMOJI = {
+    tr: [
+        ['kalp,kalb,yureg,yurek', '❤️💗💓'], ['=ask,=aska,askim,askin,=aski,=askla,sevda,sevgi', '❤️💘😍'], ['seviyor,sevdim,sevdi,sevmek,severim,sever', '🥰❤️💕'],
+        ['gunes', '☀️🌞'], ['yildiz', '⭐🌟✨'], ['=ay,=aya,=ayin,=ayi,=mehtap,=dolunay', '🌙🌕'], ['=gece,geceler,=geceye,=geceyi,=gecenin,=gecem', '🌙🌃🦉'],
+        ['=gun,=gune,=gunun,gunler,sabah', '🌅☀️'], ['aksam', '🌆'], ['gokyuzu,=gok,=goge,=gokte', '🌌☁️'], ['bulut', '☁️⛅'], ['yagmur', '🌧️☔'], ['=kar,=karli,=karlar,kardan', '❄️☃️'],
+        ['ruzgar', '🌬️🍃'], ['firtina', '🌪️⛈️'], ['simsek', '⚡'], ['deniz', '🌊🐚'], ['dalga', '🌊🏄'], ['=su,=suya,=sular,=suyu,=suda', '💧💦'], ['ates,alev,yangin', '🔥'], ['=yan,yaniyor,yandim,yanar,yakti,yakiyor,yanmis', '🔥❤️‍🔥'],
+        ['cicek', '🌸🌼🌺'], ['=gul,=gulum,=guller,=gulu', '🌹'], ['papatya', '🌼'], ['agac,orman', '🌳🌲'], ['yaprak', '🍂🍃'], ['bahar,ilkbahar', '🌷🌸'], ['=yaz,yazin', '🏖️☀️'], ['sonbahar,=guz,eylul,hazan', '🍂🍁'], ['=kis,=kisin', '⛄❄️'],
+        ['=goz,gozler,gozum,gozun,gozu,gozya', '👀👁️'], ['agla,agliyor,agladi,aglar', '😭😢'], ['=yas,yaslar', '💧😢'], ['=gul,gulum,guluyor,guler,guldu,gulus,gulumse', '😄😊'], ['mutlu', '😁🥳'], ['=huzun,huzun,uzgun,uzul', '😔💔'], ['yalniz', '🥀🚶'],
+        ['=dudak,dudag,opus,=op,opuc,opme', '💋😘'], ['=el,=elim,=elin,=eli,ellerim,ellerin,elini,elimi', '🤝✋'], ['saril,kucak', '🤗'], ['melek', '😇👼'], ['seytan', '😈'], ['deli,delir,cildir', '🤪😵‍💫'], ['=kral,krali', '👑'], ['prenses', '👸'],
+        ['=ev,=eve,=evim,=evde,=evin,=yuva', '🏠'], ['=kapi,kapiyi,kapida,kapini', '🚪'], ['pencere', '🪟'], ['=yol,=yola,yollar,yolda,yolun,yolum', '🛣️🚗'], ['araba', '🚗🏎️'], ['=tren,trene,istasyon,=gar', '🚂🚉'], ['ucak,uctum,ucuyor,uctu,ucar', '✈️🕊️'], ['gemi,vapur', '⛴️🚢'], ['sehir,sehr,istanbul', '🌇🏙️'], ['dunya', '🌍🌎'], ['=dag,daglar,=daga,=dagin', '⛰️🏔️'],
+        ['=kus,kuslar,kusum', '🐦🕊️'], ['kelebek', '🦋'], ['=kedi,kedim', '🐱'], ['kopek', '🐶'], ['aslan', '🦁'], ['=kurt', '🐺'], ['balik', '🐟'], ['=ari,=arilar', '🐝'], ['yilan', '🐍'],
+        ['zaman', '⏳⏰'], ['=saat,saatler', '🕰️⏰'], ['ruya', '💭😴'], ['hayal', '💭🌈'], ['uyku,uyu', '😴💤'], ['=son,=sonu,=sonunda,=bitti,bitir', '🏁'], ['=yeni,yeniden,basla', '✨🔄'],
+        ['sarki', '🎵🎶'], ['muzik', '🎧🎶'], ['=dans,dansa,danset', '💃🕺'], ['gitar', '🎸'], ['=ses,sesi,sesin,sesim', '🔊🎙️'], ['sessiz,=sus,susma,sustu', '🤫'], ['=soz,sozler,sozun', '💬'], ['telefon,=ara,aradim,=alo', '📞📱'], ['mektup,=yaz,yazdim', '✉️📝'],
+        ['=para,parasi,paralar,parayi', '💸💰'], ['=altin,=altinlar,=altinim', '🥇✨'], ['elmas', '💎'], ['hediye', '🎁'], ['=oyun,oyunu,oyna', '🎮🎲'], ['kazan', '🏆'], ['=kos,kosuyor,kostum,kosar', '🏃💨'], ['cay', '🍵'], ['kahve', '☕'], ['=bal,=balim', '🍯'], ['seker', '🍬🍭'], ['=elma', '🍎'], ['kiraz', '🍒'],
+        ['anne', '👩‍👧❤️'], ['=baba,babam', '👨‍👦'], ['bebe', '👶'], ['cocuk', '🧒'], ['arkadas,=dost,dostum,dostlar', '🫂🤜🤛'], ['kardes', '👬'], ['=evet', '✅👍'], ['=hayir', '🙅❌'], ['=dur,durma,durdu', '✋🛑'], ['=git,gitti,gidiyor,gittin,gitme,gider', '👋🚶'], ['=gel,geldi,geliyor,gelsen,gelir', '🙌🏃'], ['bekle', '⏳🧍'], ['=bak,bakis,bakma,baktim', '👀'], ['dusun', '🤔💭'], ['unut', '🧠💨'], ['kork', '😱👻'], ['=kiz,kizgin,ofke', '😡'], ['gokkusag', '🌈'], ['isik,isig,parla', '💡✨'], ['karanlik', '🌑🖤'], ['=mavi', '💙'], ['kirmizi', '❤️🟥'], ['=siyah,=kara', '🖤'], ['beyaz', '🤍'], ['yesil', '💚'], ['=mor', '💜'], ['=sari', '💛'], ['pembe', '🩷'], ['=iki', '✌️'], ['=yuz,=yuzun,=yuzum', '🙂'],
+    ],
+    en: [
+        ['heart', '❤️💗💓'], ['=love,=loves,=loved,=loving,lover', '❤️😍💘'], ['=sun,=sunshine,sunny,sunlight,sunrise', '☀️🌞'], ['=star,=stars,starlight', '⭐🌟✨'], ['=moon,moonlight', '🌙🌕'], ['=night,=nights,tonight,midnight', '🌙🌃'], ['=day,=days,morning', '🌅☀️'], ['=sky,=skies', '🌌☁️'], ['=cloud,=clouds', '☁️'], ['=rain,raining,rainy', '🌧️☔'], ['rainbow', '🌈'], ['snow,winter', '❄️☃️'], ['=wind,=winds', '🌬️🍃'], ['=storm,thunder', '⛈️🌪️'], ['lightning', '⚡'], ['=sea,ocean,=waves,=wave', '🌊🏄'], ['water,river', '💧💦'], ['=fire,=flame,=flames,burn', '🔥'], ['flower,bloom', '🌸🌼'], ['=rose,=roses', '🌹'], ['=tree,=trees,forest', '🌳🌲'], ['=leaf,=leaves,autumn', '🍂🍁'], ['summer', '🏖️☀️'], ['=spring', '🌷'],
+        ['=eye,=eyes', '👀👁️'], ['=cry,=crying,=cried,=tear,=tears', '😭😢'], ['smil,laugh', '😄😊'], ['happy,=joy', '😁🥳'], ['=sad,sadness,lonely,=alone', '😔🥀'], ['=kiss,=kisses,kissing,=lips', '💋😘'], ['=hand,=hands', '🤝✋'], ['=hug,=hold,holding,=arms', '🤗'], ['angel', '😇👼'], ['devil,demon', '😈'], ['crazy,=mad,insane', '🤪😵‍💫'], ['=king,=crown', '👑'], ['queen,princess', '👸👑'], ['=home,=house', '🏠'], ['=door,=doors', '🚪'], ['window', '🪟'], ['=road,=roads,highway', '🛣️🚗'], ['=car,=cars,=drive,driving', '🚗🏎️'], ['=train', '🚂'], ['=fly,flying,=plane,=wings', '✈️🕊️'], ['=ship,=boat,=sail', '⛵🚢'], ['=city,=town,=streets,=street', '🌇🏙️'], ['=world,=earth', '🌍🌎'], ['mountain', '🏔️'],
+        ['=bird,=birds', '🐦🕊️'], ['butterfl', '🦋'], ['=cat,=cats', '🐱'], ['=dog,=dogs', '🐶'], ['=lion', '🦁'], ['=wolf,wolves', '🐺'], ['=time,=clock,=hours', '⏳⏰'], ['dream', '💭😴'], ['=sleep,sleeping,asleep', '😴💤'], ['=song,=songs,=music,melody', '🎵🎶'], ['=dance,dancing,dancer', '💃🕺'], ['guitar', '🎸'], ['=sing,singing,=voice', '🎙️🎶'], ['silence,quiet,=hush', '🤫'], ['=phone,=call,calling', '📞📱'], ['=letter,=write', '✉️📝'], ['money,=cash,dollar', '💸💰'], ['=gold,golden', '🥇✨'], ['diamond', '💎'], ['=gift', '🎁'], ['=game,=games,=play', '🎮🎲'], ['=win,winner,=won', '🏆'], ['=run,running', '🏃💨'], ['coffee', '☕'], ['honey', '🍯'], ['sugar,candy,sweet', '🍬🍭'], ['cherry', '🍒'], ['=baby,=babe', '👶💕'], ['friend', '🫂'], ['=yes,=yeah', '👍🙌'], ['=no,=never', '🙅❌'], ['=stop', '✋🛑'], ['=goodbye,=bye', '👋'], ['=wait,waiting', '⏳'], ['=look,looking,=see', '👀'], ['=think,thinking,=mind', '🤔💭'], ['forget,forgot', '🧠💨'], ['scared,=fear,afraid,ghost', '😱👻'], ['angry,=rage', '😡'], ['=light,=lights,shine,shining,=bright', '💡✨'], ['=dark,darkness', '🌑🖤'], ['=blue', '💙'], ['=red', '❤️🟥'], ['=black', '🖤'], ['=white', '🤍'], ['=green', '💚'], ['purple', '💜'], ['yellow', '💛'], ['=pink', '🩷'], ['=party', '🎉🥳'], ['magic', '🪄✨'], ['space', '🚀🌌'], ['rocket', '🚀'], ['heaven', '☁️😇'], ['=ice,=cold,frozen', '🧊❄️'], ['=hot,=heat', '🥵🔥'], ['=sorry', '🥺🙏'], ['=pray,prayer,=god', '🙏'],
+    ],
+};
+const segment = s => s.match(/\p{RI}\p{RI}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*|[0-9#*]\uFE0F?\u20E3|\P{M}\p{M}*/gu) ?? [];
+const fold = t => t.toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+function emojiOf(word, lang, rnd = Math.random) {
+    const w = fold(word);
+    if (!w)
+        return '';
+    for (const [keys, faces] of EMOJI[lang] ?? EMOJI.en) {
+        if (keys.split(',').some(k => k[0] === '=' ? k.slice(1) === w : k.length >= 3 && w.startsWith(k))) {
+            const all = segment(faces);
+            return all[Math.floor(rnd() * all.length)];
+        }
+    }
+    return '';
+}
+
+// ---- satır kurgusu --------------------------------------------------------
+// Sahneler; aynı ad birkaç kez geçince daha sık seçilir.
+const SCENE = {
+    satir: ['', () => true], satir2: ['', () => true], dalga: ['', c => c.n > 1], yay: ['', c => c.n > 2 && c.wide < c.room * 0.98],
+    kolaj: ['', c => c.n > 2], afis: ['', c => c.n > 1 && c.n < 9 && c.dur > 1.3], afis2: ['h', c => c.n > 1 && c.n < 9 && c.dur > 1.1],
+    tektek: ['', c => c.n > 1 && c.n < 10 && c.dur / c.n > 0.26], tektek2: ['h', c => c.n > 1 && c.n < 10 && c.dur / c.n > 0.22],
+    basamak: ['', c => c.n > 2 && c.n < 7],
+};
+const LOOK = {
+    sade: ['', () => 'dolu'], sade2: ['s', () => 'dolu'], vurgulu: ['', big => big ? 'renkli' : 'dolu'], etiketli: ['', big => big ? 'etiket' : 'dolu'],
+    konturlu: ['', big => big ? 'dolu' : 'kontur'], bos: ['', big => big ? 'kontur' : 'dolu'], renkli: ['', () => 'renkli'],
+    karma: ['h', (big, i) => ['dolu', 'kontur', 'renkli', 'etiket'][Math.floor(Math.random() * 4)]], cizgili: ['h', (big, i) => i % 2 ? 'kontur' : 'dolu'],
+};
+const SPARKS = ['✨', '💫', '⭐', '🎵', '🎶'];
+
+// Satırı planlar: neyin nerede, hangi boyda, ne zaman ve nasıl duracağı. Ölçüler merkeze göre.
+function compose(text, e) {
+    const {room, tall, size, dur, measure, pick, mood} = e;
+    const words = text.toLocaleUpperCase(e.locale).split(/\s+/).filter(Boolean), n = words.length;
+    const longest = words.reduce((a, b) => b.length > a.length ? b : a, '');
+    const look = LOOK[pick('look', LOOK, mood)][1];
+    const weights = words.map(w => w.length + 2), total = weights.reduce((a, b) => a + b, 0);
+    let acc = 0;
+    const list = words.map((w, i) => {
+        const big = n > 2 && w === longest && w.length > 3;
+        const o = {text: w, big, style: look(big, i), px: size * (big ? 1.26 : 1), frac: acc / total, share: weights[i] / total, a: 0, x: 0, y: 0};
+        acc += weights[i];
+        return o;
+    });
+    if (e.emoji) {
+        // Eşleşen kelimelerin bir kısmı emoji olur, bir kısmı emojiye döner, bir kısmından emoji fışkırır.
+        const hits = list.filter(o => (o.face = emojiOf(o.text, e.lang))).sort(() => Math.random() - 0.5);
+        let gone = 0;
+        hits.forEach((o, k) => {
+            const roll = Math.random();
+            if (roll < 0.3 && n > 2 && gone < Math.ceil(n / 5)) {
+                Object.assign(o, {text: o.face, emoji: true, style: 'dolu', px: size * 1.35});
+                gone++;
+            } else if (roll < 0.72 && gone < Math.ceil(n / 3)) {
+                o.swap = o.face;
+                gone++;
+            } else {
+                o.burst = o.face;
+            }
+            if (o.emoji && Math.random() < 0.6)
+                o.burst = o.face;
+        });
+    }
+    for (const o of list) {
+        if (!o.burst && (o.big ? 0.4 : 0.1) > Math.random())
+            o.burst = Math.random() < 0.5 || !e.emoji ? '•' : SPARKS[Math.floor(Math.random() * SPARKS.length)];
+    }
+    const fitSize = o => {
+        [o.w, o.h] = measure(o.text, o.px, o.big, o.emoji);
+        if (o.style === 'etiket')
+            o.w += o.px * 0.5;
+    };
+    list.forEach(fitSize);
+    const gap = size * 0.27, wide = list.reduce((a, o) => a + o.w, 0) + gap * (n - 1);
+    const ctx = {n, dur, room, wide};
+    const allowed = Object.fromEntries(Object.entries(SCENE).filter(([, v]) => v[1](ctx)));
+    const scene = pick('scene', allowed, mood).replace(/\d/, '');
+    const [, shift, tilt] = LAYOUT[pick('layout', LAYOUT, mood)];
+    let turn = scene === 'satir' ? tilt : 0, solo = false;
+
+    const wrap = () => {
+        const rows = [[]];
+        let used = 0;
+        for (const o of list) {
+            if (used && used + gap + o.w > room * 0.94) {
+                rows.push([]);
+                used = 0;
+            }
+            used += (used ? gap : 0) + o.w;
+            rows.at(-1).push(o);
+        }
+        const ws = rows.map(r => r.reduce((a, o) => a + o.w, 0) + gap * (r.length - 1));
+        const hs = rows.map(r => Math.max(...r.map(o => o.h)) * 0.98);
+        const block = Math.min(room, Math.max(...ws) + (rows.length > 1 ? size * 0.9 : 0));
+        let y = -hs.reduce((a, b) => a + b, 0) / 2;
+        rows.forEach((r, k) => {
+            let x = -ws[k] / 2 + (scene === 'satir' ? shift(k, rows.length) * (block - ws[k]) / 2 : 0);
+            for (const o of r) {
+                o.x = x + o.w / 2;
+                o.y = y + hs[k] / 2;
+                x += o.w + gap;
+            }
+            y += hs[k];
+        });
+    };
+    if (scene === 'tektek') {
+        solo = true;
+        const cap = Math.min(size * 2.5, tall * 0.62);
+        for (const o of list) {
+            o.px = Math.min(cap, o.px * room * 0.94 / o.w);
+            fitSize(o);
+        }
+    } else if (scene === 'afis') {
+        // Her satır aynı genişliğe gerilir; kısa kelimeler dev olur.
+        const m = n < 4 ? n : Math.min(4, Math.ceil(n / 2)), rows = Array.from({length: m}, () => []);
+        list.forEach(o => rows[Math.min(m - 1, Math.floor((o.frac + o.share / 2) * m))].push(o));
+        const full = rows.filter(r => r.length);
+        const target = room * 0.82;
+        full.forEach(r => {
+            const w = r.reduce((a, o) => a + o.w, 0) + gap * (r.length - 1);
+            const k = Math.max(0.6, Math.min(2.5, target / w));
+            r.forEach(o => {
+                o.px *= k;
+                fitSize(o);
+            });
+        });
+        const hs = full.map(r => Math.max(...r.map(o => o.h)) * 0.86), sum = hs.reduce((a, b) => a + b, 0);
+        let y = -sum / 2;
+        full.forEach((r, k) => {
+            const g = gap * r[0].px / size, w = r.reduce((a, o) => a + o.w, 0) + g * (r.length - 1);
+            let x = -w / 2;
+            for (const o of r) {
+                o.x = x + o.w / 2;
+                o.y = y + hs[k] / 2;
+                x += o.w + g;
+            }
+            y += hs[k];
+        });
+        turn = Math.random() < 0.35 ? (Math.random() * 8 - 4) : 0;
+    } else if (scene === 'yay') {
+        const up = Math.random() < 0.5 ? 1 : -1, R = Math.max(wide * 0.75, size * 4);
+        let x = -wide / 2;
+        for (const o of list) {
+            const th = (x + o.w / 2) / R;
+            Object.assign(o, {x: R * Math.sin(th), y: up * R * (1 - Math.cos(th)), a: up * th * 180 / Math.PI});
+            x += o.w + gap;
+        }
+        const mean = list.reduce((a, o) => a + o.y, 0) / n;
+        list.forEach(o => { o.y -= mean; });
+    } else if (scene === 'basamak') {
+        const h = Math.max(...list.map(o => o.h)) * 0.72, sum = h * (n - 1), up = Math.random() < 0.5 ? 1 : -1;
+        list.forEach((o, i) => {
+            o.x = (n > 1 ? i / (n - 1) - 0.5 : 0) * (room - Math.max(list[0].w, list[n - 1].w)) * 0.8;
+            o.y = up * (i * h - sum / 2);
+        });
+    } else {
+        wrap();
+        if (scene === 'dalga') {
+            const p = Math.random() * TAU;
+            for (const o of list) {
+                const q = o.x / size * 0.55 + p;
+                o.y += Math.sin(q) * size * 0.32;
+                o.a = Math.cos(q) * 9;
+            }
+        } else if (scene === 'kolaj') {
+            for (const o of list) {
+                o.a = (Math.random() * 2 - 1) * 9;
+                o.y += (Math.random() * 2 - 1) * size * 0.14;
+                const k = 0.8 + Math.random() * 0.24;
+                o.px *= k;
+                fitSize(o);
+            }
+        }
+    }
+    // Taşan kurgu bütün olarak küçültülür, hiçbir kelime ekran dışında kalmaz.
+    const far = (f, side) => Math.max(...list.map(o => Math.abs(o[f]) + o[side] / 2 + (o.a ? Math.abs(Math.sin(o.a * TAU / 360)) * o[side === 'w' ? 'h' : 'w'] / 2 : 0)));
+    const fit = Math.min(1, room / 2 / far('x', 'w'), tall / 2 / far('y', 'h'));
+    if (fit < 1) {
+        for (const o of list) {
+            o.px *= fit;
+            o.x *= fit;
+            o.y *= fit;
+            o.w *= fit;
+            o.h *= fit;
+        }
+    }
+
+    // Kısa satırlar bazen harf harf canlanır.
+    const letters = text.replace(/\s/g, '').length;
+    const spell = !solo && letters >= 3 && letters <= 18 && dur > 1.2 && Math.random() < 0.5;
+    const items = [];
+    for (const o of list) {
+        const parts = spell && !o.emoji && !o.swap && o.style !== 'etiket' ? segment(o.text) : [o.text];
+        if (parts.length === 1) {
+            items.push(o);
+            continue;
+        }
+        const ws = parts.map(c => measure(c, o.px, o.big)[0]), sum = ws.reduce((a, b) => a + b, 0);
+        const cos = Math.cos(o.a * TAU / 360), sin = Math.sin(o.a * TAU / 360);
+        let x = -sum / 2;
+        parts.forEach((c, k) => {
+            const d = x + ws[k] / 2;
+            items.push({...o, text: c, w: ws[k], x: o.x + d * cos, y: o.y + d * sin, frac: o.frac + o.share * k / parts.length, burst: k ? '' : o.burst});
+            x += ws[k];
+        });
+    }
+
+    const span = solo ? dur * 0.94 : Math.min(dur * 0.85, total * 0.09);
+    const line = {solo, tilt: turn, rise: size, age: 0, items};
+    items.forEach((it, i) => {
+        it.at = span * it.frac;
+        it.until = solo ? (i + 1 < items.length ? span * items[i + 1].frac : dur + 9) : Infinity;
+        it.r = [0, 0, 0].map(() => Math.random() * 2 - 1);
+        if (it.burst) {
+            const m = it.burst === '•' ? 7 : 5;
+            it.bits = Array.from({length: m}, (_, k) => {
+                const th = -Math.PI / 2 + ((k + 0.5) / m - 0.5) * 2.7 + (Math.random() - 0.5) * 0.3, v = 2.4 + Math.random() * 1.8;
+                return {text: it.burst, px: it.burst === '•' ? size * 0.34 : size * (0.42 + Math.random() * 0.25), vx: Math.cos(th) * v, vy: Math.sin(th) * v,
+                    spin: (Math.random() * 2 - 1) * 260, life: 0.8 + Math.random() * 0.5, on: false};
+            });
+        }
+    });
+    // Arkada çok soluk, dev bir gölge kelime ya da emoji.
+    if (!solo && Math.random() < 0.3) {
+        const face = list.find(o => o.face)?.face;
+        const word = longest.length < 9 ? longest : '';
+        if (face || word)
+            line.ghost = {text: face || word, emoji: !!face, px: Math.min(size * 4.2, tall * 0.8, face ? 1e9 : room * 1.5 / Math.max(1, word.length)), o: face ? 0.15 : 0.07, dir: Math.random() < 0.5 ? -1 : 1};
+    }
+    const pace = {s: 0.85, h: 0.42}[mood] ?? 0.58;
+    line.time = Math.min(pace, Math.max(0.2, dur * 0.3));
+    line.spread = Math.min(0.5, line.time * 0.7, 0.05 * items.length);
+    const sets = {enter: ENTER, sing: SING, idle: IDLE, leave: LEAVE, ease: EASE, order: ORDER};
+    for (const [kind, set] of Object.entries(sets))
+        line[kind] = pick(kind, set, mood);
+    // Bazı satırlarda her kelime kendi hareketiyle gelir.
+    if (Math.random() < 0.3) {
+        items.forEach(it => {
+            it.enter = pick('enter', ENTER, mood);
+            it.sing = pick('sing', SING, mood);
+            it.leave = pick('leave', LEAVE, mood);
+        });
+    }
+    return line;
+}
+
+// Satırın o anki halini çizer. put(öğe, yazı boyu, opaklık, ...pozlar) platforma özeldir.
+function drawLine(l, t, dt, thump, put) {
+    l.age += dt;
+    const n = l.items.length, age = l.age;
+    if (l.ghost)
+        put(l.ghost.el, l.rise, l.ghost.o * clamp01(age / 0.6), {x: l.ghost.dir * (0.5 - age * 0.16), z: 0.92 + 0.05 * Math.min(age, 9) + 0.05 * thump, a: l.ghost.dir * age * 0.7});
+    const idle = IDLE[l.idle][1], ease = EASE[l.ease][1], order = ORDER[l.order][1];
+    l.items.forEach((it, i) => {
+        const since = t - l.start - it.at, q = clamp01(since / 0.42);
+        let u, o;
+        if (l.solo) {
+            const room = it.until - it.at;
+            u = clamp01(since / Math.min(0.24, room * 0.5));
+            o = since < 0 ? 0 : clamp01(u * 2) * (1 - clamp01((t - l.start - it.until) / 0.12));
+        } else {
+            u = clamp01((age - order(i, n, it.r) * l.spread) / l.time);
+            o = clamp01(u * 1.7) * (0.24 + 0.76 * easeOut(q));
+        }
+        const base = it.a ? {a: it.a} : NONE;
+        it.idle = idle(age, i, n, thump);
+        const come = u < 1 ? ENTER[it.enter ?? l.enter][1](1 - ease(u), i, n, it.r) : NONE;
+        const sing = q > 0 && q < 1 && !l.solo ? SING[it.sing ?? l.sing][1](Math.sin(Math.PI * easeOut(q)), q, i, it.r) : NONE;
+        const s = it.swapEl ? clamp01((since - 0.2) / 0.3) : 0;
+        it.o1 = o * (1 - s);
+        it.o2 = o * s;
+        if (it.o1 || it.was1)
+            put(it.el, l.rise, it.o1, base, come, sing, it.idle, s ? {g: 90 * s, z: 1 - 0.3 * s} : NONE);
+        it.was1 = it.o1 > 0;
+        // Kelime dönerken arkasından emojisi çıkar ve ritimle zıplar.
+        if (it.swapEl && (it.o2 || it.was2))
+            put(it.swapEl, l.rise, it.o2, base, it.idle, {g: -90 * (1 - easeOut(s)), z: Math.max(0.05, 0.3 + 0.7 * spring(s)) * (1 + 0.14 * thump), a: 9 * Math.sin(age * 2.2 + i)});
+        it.was2 = it.o2 > 0;
+        drawBits(l, it, since, put, 1);
+    });
+}
+function drawBits(l, it, since, put, dim) {
+    for (const b of it.bits ?? []) {
+        if (since <= 0 || since >= b.life) {
+            if (b.on)
+                put(b.el, l.rise, 0);
+            b.on = false;
+            continue;
+        }
+        b.on = true;
+        const k = since / b.life;
+        put(b.el, l.rise, dim * (1 - k * k), {x: b.vx * since * (1 - 0.3 * k), y: b.vy * since + 3.2 * since * since, a: b.spin * since, z: 0.5 + 0.8 * Math.sin(Math.PI * Math.min(1, 0.25 + k * 0.75))});
+    }
+}
+// k: çıkışın 0-1 ilerlemesi.
+function drawLeaving(l, k, dt, put) {
+    l.gone ??= l.items.map(it => [it.o1 ?? 0, it.o2 ?? 0]);
+    l.out = (l.out ?? 0) + dt;
+    const n = l.items.length, order = ORDER[l.order][1];
+    if (l.ghost)
+        put(l.ghost.el, l.rise, l.ghost.o * (1 - k), {x: l.ghost.dir * (0.5 - l.age * 0.16), z: 1 + 0.4 * k, a: l.ghost.dir * l.age * 0.7});
+    l.items.forEach((it, i) => {
+        const q = clamp01(k * 1.3 - 0.3 * order(i, n, it.r)), f = (1 - q) ** 2;
+        const go = LEAVE[it.leave ?? l.leave][1](q ** 1.6, i, n, it.r), base = it.a ? {a: it.a} : NONE;
+        if (l.gone[i][0])
+            put(it.el, l.rise, l.gone[i][0] * f, base, go, it.idle ?? NONE);
+        if (l.gone[i][1])
+            put(it.swapEl, l.rise, l.gone[i][1] * f, base, go, it.idle ?? NONE);
+        for (const b of it.bits ?? []) {
+            if (b.on)
+                put(b.el, l.rise, 0);
+            b.on = false;
+        }
+    });
+}
+
 
 const $ = id => document.getElementById(id);
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -292,7 +702,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('halka.' + k, JSON.stringify(v)); } catch { /* depolama kapalı */ } },
   del(k) { try { localStorage.removeItem('halka.' + k); } catch { /* depolama kapalı */ } },
 };
-const opt = Object.assign({offset: 0, size: 100, glow: 60}, store.get('ayar', {}));
+const opt = Object.assign({offset: 0, size: 100, glow: 60, emoji: true}, store.get('ayar', {}));
 
 /* ---------------- durum ---------------- */
 const STEP = 17, SIDE = 2, BIG = 1.16;
@@ -575,76 +985,48 @@ function resetLines() {
 }
 function dropLine() {
   if (!current) return;
-  current.items.forEach(it => { it.seen = it.o; });
-  current.out = 0;
+  current.k = 0;
   leaving.push(current);
   current = null;
 }
+const ruler = document.createElement('canvas').getContext('2d'), FACE = getComputedStyle(document.body).fontFamily;
 function buildLine(index) {
-  const {t, text} = lyrics[index], end = lyrics[index + 1]?.t ?? t + 5, size = G.font;
-  const words = text.toLocaleUpperCase(locale).split(/\s+/), longest = words.reduce((a, b) => b.length > a.length ? b : a, '');
-  const b = el('div', 'line');
-  const weights = words.map(w => w.length + 2), total = weights.reduce((a, c) => a + c, 0);
-  const span = Math.min((end - t) * .85, total * .09), letters = text.replace(/\s/g, '').length;
-  const spell = letters >= 3 && letters <= 18 && end - t > 1.2 && Math.random() < .45;
-  const its = [];
-  let acc = 0;
-  words.forEach((w, i) => {
-    const big = words.length > 2 && w === longest && w.length > 3, parts = spell ? [...w] : [w];
-    parts.forEach((p, c) => {
-      const s = el('span', 'word gpu', b);
-      s.textContent = p;
-      s.style.cssText = `font-size:${size * (big ? 1.26 : 1)}px;font-weight:${big ? 900 : 800};text-shadow:0 0 ${size * .16}px ${rgba(color, .75)},0 0 ${size * .4}px ${rgba(color, .55)}`;
-      its.push({s, joined: c > 0, start: t + span * (acc + weights[i] * c / parts.length) / total, r: [0, 0, 0].map(() => Math.random() * 2 - 1), o: 0});
-    });
-    acc += weights[i];
-  });
-  $('lines').append(b);
-  its.forEach(it => { it.w = it.s.offsetWidth; it.h = it.s.offsetHeight; });
-  const gap = size * .27, groups = [], lines = [[]];
-  for (const it of its) it.joined ? groups.at(-1).push(it) : groups.push([it]);
-  const wide = g => g.reduce((a, o) => a + o.w, 0);
-  let used = 0;
-  for (const g of groups) {
-    if (used && used + gap + wide(g) > G.lw * .95) { lines.push([]); used = 0; }
-    used += (used ? gap : 0) + wide(g);
-    lines.at(-1).push(g);
+  const {t, text} = lyrics[index], end = lyrics[index + 1]?.t ?? t + 5, pale = rgba(color.map(v => v + (1 - v) * .25), 1);
+  const l = compose(text, {room: G.lw, tall: G.lh, size: G.font, dur: end - t, locale, lang: locale, emoji: opt.emoji, mood: '', pick,
+    measure: (w, px, big, face) => { ruler.font = `${big ? 900 : 800} ${px}px ${FACE}`; return [ruler.measureText(w).width, px * (face ? 1.25 : 1.16)]; }});
+  l.start = t;
+  l.box = el('div', 'line', $('lines'));
+  l.box.style.cssText = `--c:${pale};transform:rotate(${G.tall ? l.tilt * .6 : l.tilt}deg)`;
+  const place = (o, x, y, style) => {
+    const s = el('span', 'word gpu ' + (style ?? ''), l.box), glow = style === 'dolu' || style === 'renkli' || style === 'kontur';
+    if (style !== 'nokta') s.textContent = o.text;
+    s.style.cssText = `left:${G.lw / 2 + x}px;top:${G.lh / 2 + y}px;font-size:${o.px}px;font-weight:${o.big ? 900 : 800}` +
+      (glow ? `;text-shadow:0 0 ${o.px * .16}px ${rgba(color, .75)},0 0 ${o.px * .4}px ${rgba(color, .55)}` : '');
+    return s;
+  };
+  if (l.ghost) l.ghost.el = place(l.ghost, 0, 0);
+  for (const it of l.items) {
+    it.el = place(it, it.x, it.y, it.emoji ? 'yuz' : it.style);
+    if (it.swap) it.swapEl = place({text: it.swap, px: it.px * 1.15}, it.x, it.y, 'yuz');
   }
-  const [, shift, tilt] = LAYOUT[pick('layout', LAYOUT)];
-  const hs = lines.map(l => Math.max(...l.flat().map(o => o.h)));
-  const ws = lines.map(l => l.reduce((a, g) => a + wide(g), 0) + gap * (l.length - 1));
-  const widest = Math.max(...ws), block = Math.min(G.lw, widest + (lines.length > 1 ? size * .9 : 0));
-  // Ekrana sığmayan tek uzun kelime ya da çok satır, bütün olarak küçültülür.
-  const fit = Math.min(1, G.lw / widest, G.lh / hs.reduce((a, c) => a + c, 0));
-  let y = (G.lh - hs.reduce((a, c) => a + c, 0)) / 2;
-  lines.forEach((l, k) => {
-    let x = (G.lw - ws[k]) / 2 + shift(k, lines.length) * (block - ws[k]) / 2;
-    for (const g of l) {
-      for (const o of g) { o.s.style.left = x + 'px'; o.s.style.top = y + (hs[k] - o.h) / 2 + 'px'; x += o.w; }
-      x += gap;
-    }
-    y += hs[k];
-  });
-  b.style.transform = `rotate(${G.tall ? tilt * .6 : tilt}deg) scale(${fit})`;
-  const time = Math.min(.58, Math.max(.2, (end - t) * .3));
-  return {box: b, items: its, rise: size, age: leaving.length ? -.18 : 0, time, spread: Math.min(.5, time * .7, .05 * its.length),
-    enter: pick('enter', ENTER), sing: pick('sing', SING), idle: pick('idle', IDLE), leave: pick('leave', LEAVE), ease: pick('ease', EASE), order: pick('order', ORDER)};
+  for (const it of l.items) for (const b of it.bits ?? []) b.el = place(b, it.x, it.y, b.text === '•' ? 'nokta' : 'yuz');
+  // Eski satır dağılmaya başlasın diye yenisi bir an bekler.
+  l.age = leaving.length ? -.18 : 0;
+  return l;
 }
-function pose(it, rise, o, ...ps) {
+function pose(e, rise, o, ...ps) {
   let x = 0, y = 0, z = 1, a = 0, f = 0, g = 0;
-  for (const p of ps) { x += p.x ?? 0; y += p.y ?? 0; z *= p.z ?? 1; a += p.a ?? 0; f += p.f ?? 0; g += p.g ?? 0; }
-  it.o = clamp01(o);
-  it.s.style.opacity = it.o.toFixed(3);
-  it.s.style.transform = `translate3d(${(x * rise).toFixed(2)}px,${(y * rise).toFixed(2)}px,0)` +
+  for (const p of ps) { x += p.x ?? 0; y += p.y ?? 0; z *= p.z ?? 1; a += p.a ?? 0; f += p.f ?? 0; g += p.g ?? 0; o *= p.o ?? 1; }
+  e.style.opacity = clamp01(o).toFixed(3);
+  e.style.transform = `translate(-50%,-50%) translate3d(${(x * rise).toFixed(2)}px,${(y * rise).toFixed(2)}px,0)` +
     (f ? ` rotateX(${f.toFixed(1)}deg)` : '') + (g ? ` rotateY(${g.toFixed(1)}deg)` : '') + (a ? ` rotate(${a.toFixed(2)}deg)` : '') + ` scale(${z.toFixed(4)})`;
 }
 function stepLyrics(dt) {
   leaving = leaving.filter(l => {
-    l.out = Math.min(1, l.out + dt / .36);
-    const n = l.items.length, order = ORDER[l.order][1], go = LEAVE[l.leave][1];
-    l.items.forEach((it, i) => { const q = clamp01(l.out * 1.3 - .3 * order(i, n, it.r)); pose(it, l.rise, it.seen * (1 - q) ** 2, go(q ** 1.6, i, n, it.r), it.idle ?? NONE); });
-    if (l.out >= 1) l.box.remove();
-    return l.out < 1;
+    l.k = Math.min(1, l.k + dt / .4);
+    drawLeaving(l, l.k, dt, pose);
+    if (l.k >= 1) l.box.remove();
+    return l.k < 1;
   });
   if (!lyrics.length) return;
   const t = songPos() - opt.offset / 1000;
@@ -656,15 +1038,7 @@ function stepLyrics(dt) {
     dropLine();
     if (i >= 0 && lyrics[i].text) { note(''); current = buildLine(i); }
   }
-  if (!current) return;
-  const l = current, n = l.items.length, enter = ENTER[l.enter][1], sing = SING[l.sing][1], idle = IDLE[l.idle][1], ease = EASE[l.ease][1], order = ORDER[l.order][1];
-  l.age += dt;
-  l.items.forEach((it, i) => {
-    const u = clamp01((l.age - order(i, n, it.r) * l.spread) / l.time), q = clamp01((t - it.start) / .42);
-    it.idle = idle(l.age, i, n, thump);
-    pose(it, l.rise, clamp01(u * 1.7) * (.24 + .76 * easeOut(q)), u < 1 ? enter(1 - ease(u), i, n, it.r) : NONE,
-      q > 0 && q < 1 ? sing(Math.sin(Math.PI * easeOut(q)), q, i, it.r) : NONE, it.idle);
-  });
+  if (current) drawLine(current, t, dt, thump, pose);
 }
 function cleanTitle(t) {
   const x = 'feat|ft\\.|with |remaster|live|version|edit|mono|stereo|deluxe|bonus|explicit|official|lyric|audio|video|from ';
@@ -996,9 +1370,9 @@ function startDemo() {
   };
   const say = (step, ...l) => l.map((text, i) => ({t: 1 + i * step, text}));
   const songs = [
-    ['Gece Hattı', 'Deneme Orkestrası', [320, 340], say(2.8, 'Bu bir deneme şarkısı', 'Sözler böyle akacak', 'Her satır başka türlü gelir', 'Işık', 'Kapağın rengini alır', 'Şimdi listeden başka bir şarkı seç', 'Döndü bak')],
+    ['Gece Hattı', 'Deneme Orkestrası', [320, 340], say(2.8, 'Yıldızlar altında dans et', 'Kalbim gece yanan bir ateş', 'Sözler böyle akacak', 'Her satır başka türlü gelir', 'Işık', 'Kapağın rengini alır', 'Şimdi listeden başka bir şarkı seç', 'Döndü bak')],
     ['Turuncu Oda', 'Deneme Orkestrası', [10, 28], say(2.4, 'İkinci deneme başladı', 'Halka yeni renge geçti', 'Plak aynı yöne savruldu', 'Dokun', 'Durdur ya da devam et')],
-    ['Yağmur Provası', 'Üç Kişilik Yazı', [180, 195], say(3, 'Yavaş yavaş süzülen bir satır', 'Ardından kısa bir tane', 'Sessizlik', 'Sonra uzun ve sakin bir cümle daha gelir')],
+    ['Yağmur Provası', 'Üç Kişilik Yazı', [180, 195], say(3, 'Yağmur yağar pencerede', 'Deniz uyur, ay bekler', 'Ardından kısa bir tane', 'Sessizlik', 'Sonra uzun ve sakin bir cümle daha gelir')],
     ['Mor Durak', 'Üç Kişilik Yazı', [265, 285], say(2.6, 'Telefonda dikey dururken', 'Bilgisayarda yatay', 'İkisinde de tam ekran')],
     ['Son Vapur', 'Kıyı', [205, 215], say(2.8, 'Liste baştan başlıyor', 'Giriş yapınca kendi müziğin gelir')],
   ].map(([title, artist, h, lyr], i) => ({id: 'demo' + i, uri: '', title, artist, lead: artist, album: '', length: 24, art: art(h), context: '', lyrics: lyr}));
@@ -1058,6 +1432,8 @@ function showSetup() {
 }
 function showPrefs() {
   $('sOff').value = opt.offset; $('sSize').value = opt.size; $('sGlow').value = opt.glow;
+  $('sEmoji').checked = opt.emoji;
+  $('sEmoji').onchange = e => { opt.emoji = e.target.checked; store.set('ayar', opt); };
   const text = () => { $('vOff').textContent = opt.offset + ' ms'; $('vSize').textContent = '%' + opt.size; $('vGlow').textContent = '%' + opt.glow; };
   text();
   for (const [id, key] of [['sOff', 'offset'], ['sSize', 'size'], ['sGlow', 'glow']]) $(id).oninput = e => { opt[key] = +e.target.value; text(); store.set('ayar', opt); if (key === 'size') layout(); };
