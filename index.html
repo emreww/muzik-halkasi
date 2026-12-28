@@ -43,6 +43,18 @@ body.idle{cursor:none}
 .yagan{position:absolute;left:0;top:0;opacity:0}
 #rain{pointer-events:none}
 body.temiz #list,body.temiz #title{opacity:0;pointer-events:none}
+#sing{display:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;touch-action:pan-y;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(#0000,#000 14%,#000 80%,#0000);mask-image:linear-gradient(#0000,#000 14%,#000 80%,#0000)}
+#sing::-webkit-scrollbar{display:none}
+body.soyle #sing{display:block}
+body.soyle #list,body.soyle #lines,body.soyle #rain{display:none}
+.sing{display:block;width:100%;border:0;padding:.3em 0;background:none;color:#fff;font:inherit;font-weight:800;line-height:1.22;letter-spacing:-.01em;text-align:left;text-wrap:balance;overflow-wrap:anywhere;cursor:pointer;
+  opacity:.5;transform:scale(.94);transform-origin:0 50%;transition:opacity .3s,transform .3s}
+.sing.eski{opacity:.26}
+.sing.simdi{opacity:1;transform:none}
+@media(hover:hover){.sing:not(.simdi):hover{opacity:.8}}
+.ara{display:flex;gap:.34em;align-items:center;min-height:1.8em}
+.ara i{width:.42em;height:.42em;border-radius:50%;background:#fff;opacity:.3}
 #list,#title{transition:opacity .4s}
 select{height:44px;padding:0 12px;border-radius:12px;border:1px solid #3b3b48;background:#121218;color:#fff;font:inherit}
 .nokta{width:.6em;height:.6em;border-radius:50%;background:var(--c)}
@@ -101,6 +113,7 @@ a{color:#fff}
   <div id="title"></div>
   <div id="note"></div>
   <div id="lines"></div>
+  <div id="sing" aria-label="Şarkı sözleri"></div>
   <div id="list"><button id="disc" class="abs gpu" aria-label="Oynat veya duraklat"><div id="grooves"></div></button></div>
 </div>
 <div id="bar" role="toolbar" aria-label="Kontroller">
@@ -126,6 +139,7 @@ a{color:#fff}
 </div></div>
 <div id="prefs" class="panel"><div class="card">
   <h2>Ayarlar</h2>
+  <label class="set" style="display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px"><span style="display:block">Söyleme modu<small style="display:block;color:#a9a9b6;font-size:14px;line-height:1.35">Sözler alt alta akar, sıradaki satırları görürsün</small></span><input id="sSing" type="checkbox" style="flex:none;width:24px;height:24px;accent-color:#fff"></label>
   <label class="set"><span>Söz gecikmesi <b id="vOff"></b></span><input id="sOff" type="range" min="-3000" max="3000" step="50"></label>
   <label class="set"><span>Yazı boyutu <b id="vSize"></b></span><input id="sSize" type="range" min="50" max="160" step="5"></label>
   <label class="set"><span>Işık yoğunluğu <b id="vGlow"></b></span><input id="sGlow" type="range" min="0" max="100" step="5"></label>
@@ -871,7 +885,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('halka.' + k, JSON.stringify(v)); } catch { /* depolama kapalı */ } },
   del(k) { try { localStorage.removeItem('halka.' + k); } catch { /* depolama kapalı */ } },
 };
-const opt = Object.assign({offset: 0, size: 100, glow: 60, emoji: true, face: 'karisik'}, store.get('ayar', {}));
+const opt = Object.assign({offset: 0, size: 100, glow: 60, emoji: true, face: 'karisik', sing: false}, store.get('ayar', {}));
 
 /* ---------------- durum ---------------- */
 const STEP = 17, SIDE = 2, BIG = 1.16;
@@ -930,14 +944,23 @@ const stars = Array.from({length: 66}, () => ({a: Math.random() * TAU, d: Math.r
 const waves = [];
 const box = (e, x, y, w, h) => Object.assign(e.style, {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px'});
 function layout() {
+  document.body.classList.toggle('soyle', opt.sing);
   const W = innerWidth, H = innerHeight, tall = H > W * 1.05, dpr = Math.min(2, devicePixelRatio || 1);
-  const S = tall ? Math.min(W * 1.02, H * .47) : Math.min(H * .62, W * .46);
+  const sing = opt.sing;
+  const S = sing ? (tall ? Math.min(W * .66, H * .27) : Math.min(H * .56, W * .32)) : tall ? Math.min(W * 1.02, H * .47) : Math.min(H * .62, W * .46);
   const clean = document.body.classList.contains('temiz');
   const g = G = {W, H, tall, dpr, S,
     cx: tall ? W / 2 : W * .69, cy: tall ? H * (clean ? .32 : .27) : H * (clean ? .5 : .46),
     lx: tall ? W * .5 : W * .27, ly: tall ? H * (clean ? .74 : .605) : H * (clean ? .5 : .4),
     lw: tall ? W * .9 : W * .42, lh: tall ? H * (clean ? .34 : .22) : H * (clean ? .66 : .42),
     R: tall ? Math.min(W * .19, H * .1) : H * .135, dy: tall ? H * .845 : H * .77};
+  if (sing) {
+    // Söyleme modunda halka kenara çekilir, sözler ekranın çoğunu alır.
+    const top = tall ? S * .52 + 8 : 0;
+    Object.assign(g, tall ? {cx: W / 2, cy: top} : {cx: W * .81, cy: H * .46});
+    const y = tall ? top + S * .455 + 38 : 0;
+    Object.assign(g, {lw: tall ? W * .88 : W * .56, lh: H - y, lx: tall ? W / 2 : W * .33, ly: y + (H - y) / 2});
+  }
   g.font = (tall ? Math.min(W * (clean ? .115 : .092), H * .06) : Math.min(H * .05, W * .031)) * opt.size / 100;
   sky.width = W * dpr; sky.height = H * dpr;
   box(sky, 0, 0, W, H);
@@ -949,6 +972,8 @@ function layout() {
   box($('title'), g.cx - tw / 2, g.cy + S * (tall ? .455 : .5) + 4, tw, 30);
   $('title').style.fontSize = Math.max(14, S * .032) + 'px';
   box($('lines'), g.lx - g.lw / 2, g.ly - g.lh / 2, g.lw, g.lh);
+  box($('sing'), g.lx - g.lw / 2, g.ly - g.lh / 2, g.lw, g.lh);
+  $('sing').style.fontSize = (tall ? Math.min(W * .076, H * .042) : Math.min(H * .068, W * .036)) * opt.size / 100 + 'px';
   box($('note'), g.lx - g.lw / 2, g.ly - 14, g.lw, 30);
   $('note').style.fontSize = Math.max(15, g.font * .42) + 'px';
   box($('list'), 0, g.dy, 0, 0);
@@ -959,6 +984,7 @@ function layout() {
   placeRows(false);
   resetLines();
   makeRain();
+  makeSing();
 }
 
 /* ---------------- halka ---------------- */
@@ -1188,6 +1214,63 @@ function stepRain() {
     s.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) rotate(${p.a.toFixed(1)}deg)`;
   });
 }
+// ---- söyleme modu: Spotify'daki gibi alt alta akan sözler ----
+let singRows = [], singAt = -2, singFree = 0;
+function makeSing() {
+  const box = $('sing');
+  box.textContent = '';
+  singRows = [];
+  singAt = -2;
+  singFree = 0;
+  if (!opt.sing || !raw) return;
+  const add = (t, end, text) => {
+    const e = el('button', 'sing', box);
+    if (text) e.textContent = text;
+    else { e.classList.add('ara'); e.setAttribute('aria-label', 'Müzik arası'); for (let i = 0; i < 3; i++) el('i', '', e); }
+    e.onclick = () => { e.blur(); singFree = 0; singAt = -2; seekTo(t + opt.offset / 1000); };
+    singRows.push({t, end, e, gap: !text});
+  };
+  const real = raw.filter(l => l.text);
+  if (real[0]?.t > 4) add(0, real[0].t, '');
+  real.forEach((l, i) => {
+    const next = real[i + 1]?.t ?? Infinity, stop = raw.find(x => !x.text && x.t > l.t && x.t < next)?.t;
+    add(l.t, next, l.text);
+    if (stop !== undefined && next - stop > 5 && next < Infinity) add(stop, next, '');
+  });
+  // Söylenen satır üstte dursun, altında gelecek satırlara yer kalsın.
+  box.style.paddingTop = G.lh * .3 + 'px';
+  box.style.paddingBottom = G.lh * .65 + 'px';
+}
+function stepSing() {
+  if (!singRows.length) return;
+  const t = songPos() - opt.offset / 1000, free = now() < singFree;
+  let i = singRows.length - 1;
+  while (i >= 0 && singRows[i].t > t) i--;
+  if (i !== singAt || (stepSing.free && !free)) {
+    const first = singAt === -2;
+    singAt = i;
+    singRows.forEach((r, k) => { r.e.classList.toggle('simdi', k === i); r.e.classList.toggle('eski', k < i); });
+    if (!free) {
+      const r = singRows[Math.max(0, i)].e;
+      $('sing').scrollTo({top: r.offsetTop + r.offsetHeight / 2 - G.lh * .34, behavior: first ? 'auto' : 'smooth'});
+    }
+  }
+  stepSing.free = free;
+  const r = singRows[i];
+  if (r?.gap) [...r.e.children].forEach((d, k) => { d.style.opacity = .3 + .7 * clamp01((t - r.t) / (r.end - r.t) * 3 - k); });
+}
+function singMode(on) {
+  opt.sing = on;
+  store.set('ayar', opt);
+  if (on) note('');
+  layout();
+}
+// Şarkının istenen anına gider.
+function seekTo(to) {
+  clock = {pos: Math.max(0, to), at: now()};
+  arcAt = 0;
+  if (!demo) command(() => api('PUT', '/seek?position_ms=' + Math.round(clock.pos * 1000)));
+}
 function resetLines() {
   leaving.forEach(l => l.box.remove());
   leaving = [];
@@ -1250,7 +1333,7 @@ function stepLyrics(dt) {
   if (i !== line) {
     line = i;
     dropLine();
-    if (i >= 0 && lyrics[i].text) { note(''); current = buildLine(i); }
+    if (i >= 0 && lyrics[i].text && !opt.sing) { note(''); current = buildLine(i); }
   }
   if (current) drawLine(current, t, dt, thump, pose);
 }
@@ -1321,6 +1404,7 @@ async function loadLyrics() {
   lyrics = [];
   plan = raw = null;
   makeRain();
+  makeSing();
   line = -1;
   if (tr.lyrics) { useLyrics(tr.lyrics); return; }
   note('Sözler aranıyor…');
@@ -1347,6 +1431,7 @@ function useLyrics(l) {
     arcAt = 0;
   };
   // Yazı tipi gelmeden ölçü alınırsa kelimeler kayar.
+  makeSing();
   const f = plan.id.font[0];
   if (!f) { go(); return; }
   Promise.race([Promise.all([document.fonts.load(`40px "${f}"`, 'Aa'), document.fonts.load(`40px "${f}"`, 'Ğş')]), new Promise(r => setTimeout(r, 2500))]).then(go, go);
@@ -1427,6 +1512,7 @@ function frame() {
   }
   sx.globalAlpha = 1;
   stepLyrics(dt);
+  if (opt.sing) stepSing();
   if (t0 - arcAt > .25) { arcAt = t0; paintArc(); }
   $('arc').style.opacity = al * (.45 + .55 * e);
 }
@@ -1649,7 +1735,7 @@ function signOut(text) {
   $('prefs').classList.remove('on');
   $('stage').classList.remove('on');
   document.body.classList.remove('live');
-  resetLines(); lyrics = []; queue = []; items = []; syncList.key = '';
+  resetLines(); lyrics = []; raw = null; makeSing(); queue = []; items = []; syncList.key = '';
   rows.forEach(r => r.el.remove()); rows = [];
   past = store.get('gecmis', []);
   showSetup();
@@ -1666,6 +1752,8 @@ function showSetup() {
 }
 function showPrefs() {
   $('sOff').value = opt.offset; $('sSize').value = opt.size; $('sGlow').value = opt.glow;
+  $('sSing').checked = opt.sing;
+  $('sSing').onchange = e => singMode(e.target.checked);
   $('sFace').value = opt.face;
   $('sFace').onchange = e => { opt.face = e.target.value; store.set('ayar', opt); makeRain(); };
   $('sEmoji').checked = opt.emoji;
@@ -1694,9 +1782,7 @@ $('ring').onclick = e => {
   const x = e.clientX - G.cx, y = e.clientY - G.cy, r = Math.hypot(x, y) / G.S;
   if (r < .39 || r > .48) return;
   const to = ((Math.atan2(y, x) + Math.PI / 2 + TAU) % TAU) / TAU * track.length;
-  clock = {pos: to, at: now()};
-  arcAt = 0;
-  if (!demo) command(() => api('PUT', '/seek?position_ms=' + Math.round(to * 1000)));
+  seekTo(to);
 };
 $('close').onclick = () => { $('prefs').classList.remove('on'); wake(); };
 $('logout').onclick = () => signOut();
@@ -1708,6 +1794,7 @@ addEventListener('keydown', e => {
   if (e.key === 'f' || e.key === 'F') fullscreen();
   else if (e.key === ' ' && !e.target.matches?.('button')) { e.preventDefault(); playPause(); }
   else if (e.key === 'c' || e.key === 'C') cleanMode();
+  else if (e.key === 's' || e.key === 'S') singMode(!opt.sing);
   else if (e.key === 'ArrowRight') step(1);
   else if (e.key === 'ArrowLeft') step(-1);
 });
@@ -1715,6 +1802,8 @@ addEventListener('keydown', e => {
 let wheelAt = 0, touch = null;
 const flick = d => { if (now() - wheelAt > .6) { wheelAt = now(); step(d); } };
 $('list').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 3) flick(Math.sign(e.deltaY)); }, {passive: true});
+// Sözleri elle kaydırınca bir süre rahat bırakır, sonra çalan satıra döner.
+for (const ev of ['wheel', 'touchmove']) $('sing').addEventListener(ev, () => { singFree = now() + 3.5; }, {passive: true});
 $('stage').addEventListener('touchstart', e => { const t = e.touches[0]; touch = e.touches.length === 1 ? {x: t.clientX, y: t.clientY, list: !!e.target.closest('#list')} : null; }, {passive: true});
 $('stage').addEventListener('touchend', e => {
   if (!touch) return;

@@ -1,5 +1,5 @@
 // Uygulama dosyalarını saklar; önce ağdan dener ki güncelleme gecikmesin.
-const CACHE = 'halka-3';
+const CACHE = 'halka-4';
 const FILES = ['./', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('halka-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
